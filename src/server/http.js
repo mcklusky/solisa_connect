@@ -1,0 +1,2 @@
+export function jsonOk(data, requestId = crypto.randomUUID()) { return Response.json({ data, error: null, requestId }); }
+export function jsonError(error, requestId = crypto.randomUUID()) { const status = error.status || 500; return Response.json({ data: null, error: { code: error.code || (status === 500 ? 'INTERNAL_ERROR' : 'REQUEST_ERROR'), message: status === 500 ? 'An unexpected error occurred.' : error.message }, requestId }, { status }); }

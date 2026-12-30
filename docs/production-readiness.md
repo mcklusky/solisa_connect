@@ -1,0 +1,30 @@
+# Production readiness checklist
+
+## Implemented foundation
+
+- Next.js App Router PWA shell
+- Exact Solis Hospital branding assets
+- Auth.js credentials boundary and protected workspace routes
+- PostgreSQL/Drizzle schema and reviewed foundation migration
+- RBAC and backend permission guards
+- Attendance office-network verification boundary
+- Durable messaging, Ably token/presence foundation, and read receipts
+- Announcements, tasks, reports, documents, leave, helpdesk, assets, and notifications foundations
+- Private S3 presigned upload flow
+- Audit logging for sensitive network changes
+- CI workflow, linting, tests, production build, loading/error/404 states
+
+## Required before production launch
+
+- Configure Neon `DATABASE_URL` and apply migrations.
+- Generate a high-entropy production `AUTH_SECRET`/`NEXTAUTH_SECRET`.
+- Provision the first administrator with a protected environment session.
+- Configure trusted Vercel proxy handling and test attendance IP verification in production.
+- Configure private S3 bucket policy, IAM least privilege, encryption, lifecycle, and malware scanning.
+- Configure `ABLY_API_KEY` and verify channel authorization before enabling realtime clients.
+- Add rate limiting at the deployment boundary for authentication, uploads, messaging, and mutations.
+- Complete accessibility review with keyboard navigation and screen reader testing.
+- Run backup/restore drills for Neon and validate incident/audit procedures.
+- Perform a security review of authorization scope, file access, logging, and PII handling.
+
+The application is a strong implementation foundation, but production launch should wait until the external services and security controls above are configured and tested with real credentials.

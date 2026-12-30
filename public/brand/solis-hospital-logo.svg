@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 267 208" role="img" aria-labelledby="title">
+  <title id="title">Solis Hospital</title>
+  <g fill="none" stroke="#f15a24" stroke-linecap="round">
+    <path stroke-width="7" d="M154 82c-12-22-40-34-65-25-29 10-44 41-34 70 10 29 42 45 71 34 22-8 35-28 36-50"/>
+    <path stroke-width="5" d="M76 69 56 38M54 94 10 71M45 130 6 128M54 153 15 185M83 170 71 201M109 60 108 3M139 66 159 30M162 84 204 61"/>
+  </g>
+  <text x="80" y="137" font-family="Georgia, 'Times New Roman', serif" font-size="66" fill="#00547c">S</text>
+  <text x="119" y="137" font-family="Georgia, 'Times New Roman', serif" font-size="66" fill="#f15a24">O</text>
+  <text x="167" y="137" font-family="Georgia, 'Times New Roman', serif" font-size="66" fill="#00547c">LIS</text>
+  <rect x="104" y="145" width="163" height="42" rx="21" fill="#f15a24"/>
+  <text x="111" y="176" font-family="Georgia, 'Times New Roman', serif" font-size="28" fill="#fff">HOSPITAL</text>
+</svg>

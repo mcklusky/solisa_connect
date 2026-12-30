@@ -1,0 +1,19 @@
+# Database design
+
+PostgreSQL is the source of truth. Drizzle schema files live in `src/db/schema`. Use UUIDs for business entities, `created_at`/`updated_at` timestamps, foreign keys, explicit indexes, and database constraints for invariants.
+
+## Core tables
+
+`users`, `employees`, `departments`, `roles`, `permissions`, `employee_roles`, `shifts`, `attendance`, `attendance_events`, `office_networks`, `communication_channels`, `channel_members`, `messages`, `message_attachments`, `message_reactions`, `announcements`, `announcement_acknowledgements`, `projects`, `tasks`, `task_comments`, `onboarding`, `onboarding_tasks`, `employee_documents`, `report_templates`, `department_reports`, `report_approvals`, `knowledge_base`, `leave_requests`, `holidays`, `helpdesk_tickets`, `assets`, `notifications`, and `audit_logs`.
+
+## Rules
+
+- Passwords are managed by Auth.js; never store plaintext passwords.
+- Messages remain durable in PostgreSQL; channel membership has effective access dates so authorized new members can search permitted history.
+- Files are private S3 objects referenced by metadata rows and served through short-lived authorized URLs.
+- Report templates are versioned JSON schemas; submissions store the template version used, preventing historical reports from changing when templates evolve.
+- Patient-identifiable data is out of scope for this workforce platform.
+
+## Migrations
+
+Run `npm run db:generate`, review the SQL, then `npm run db:migrate`. The initial reviewed migration is in `src/db/migrations/0000_solis_foundation.sql`. Administrator provisioning requires explicit `SOLIS_ADMIN_*` environment variables and hashes the password before insertion.
