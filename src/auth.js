@@ -15,6 +15,6 @@ export const authOptions = {
   } })],
   pages: { signIn: '/login' },
   session: { strategy: 'jwt' },
-  callbacks: { async jwt({ token, user }) { if (user) { token.employeeId = user.employeeId; token.roles = user.roles; token.permissions = user.permissions; } return token; }, async session({ session, token }) { if (session.user) { session.user.employeeId = token.employeeId; session.user.roles = token.roles || []; session.user.permissions = token.permissions || []; } return session; } }
+  callbacks: { async jwt({ token, user }) { if (user) { token.employeeId = user.employeeId; token.roles = user.roles; token.permissions = user.permissions; } return token; }, async session({ session, token }) { if (session.user) { session.user.id = token.sub; session.user.employeeId = token.employeeId; session.user.roles = token.roles || []; session.user.permissions = token.permissions || []; } return session; } }
 };
 export default NextAuth(authOptions);
