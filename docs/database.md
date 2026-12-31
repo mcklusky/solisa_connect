@@ -16,4 +16,4 @@ PostgreSQL is the source of truth. Drizzle schema files live in `src/db/schema`.
 
 ## Migrations
 
-Run `npm run db:generate`, review the SQL, then `npm run db:migrate`. The initial reviewed migration is in `src/db/migrations/0000_solis_foundation.sql`. Administrator provisioning requires explicit `SOLIS_ADMIN_*` environment variables and hashes the password before insertion.
+Run `npm run db:generate`, review the SQL, then `npm run db:migrate`. Commit the generated `meta` folder with the SQL; migrations cannot run without it. The migrate and seed commands read `.env.local`, then `.env`; variables already set in the shell take priority. The initial reviewed migration is in `src/db/migrations/0000_solis_foundation.sql`. Administrator provisioning requires explicit `SOLIS_ADMIN_*` environment variables and hashes the password before insertion.
