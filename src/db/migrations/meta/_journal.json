@@ -43,6 +43,13 @@
       "when": 1798732601697,
       "tag": "0005_team_work",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798735080795,
+      "tag": "0006_subtasks_repeating",
+      "breakpoints": true
     }
   ]
 }

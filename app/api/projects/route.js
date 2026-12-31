@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, lt, ne } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, isNull, lt, ne } from 'drizzle-orm';
 import { db } from '../../../src/db/client';
 import { projectMembers, projects, tasks } from '../../../src/db/schema';
 import { requireSession } from '../../../src/server/auth/session';
@@ -10,7 +10,7 @@ export async function GET() {
   try {
     const { user } = await requireSession();
     const open = and(eq(tasks.projectId, projects.id), ne(tasks.status, 'done'));
-    return jsonOk(await db.select({ ...getTableColumns(projects), members: db.$count(projectMembers, eq(projectMembers.projectId, projects.id)), open: db.$count(tasks, open), overdue: db.$count(tasks, and(open, lt(tasks.dueAt, new Date()))) })
+    return jsonOk(await db.select({ ...getTableColumns(projects), members: db.$count(projectMembers, eq(projectMembers.projectId, projects.id)), open: db.$count(tasks, and(open, isNull(tasks.parentId))), overdue: db.$count(tasks, and(open, lt(tasks.dueAt, new Date()))) })
       .from(projects).innerJoin(projectMembers, and(eq(projectMembers.projectId, projects.id), eq(projectMembers.userId, user.id))).orderBy(asc(projects.name)));
   } catch (error) { return jsonError(error); }
 }

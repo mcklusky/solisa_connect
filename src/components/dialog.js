@@ -9,10 +9,11 @@ import { useAction } from './use-api';
 // The native element supplies the focus trap, Escape and inert background. Phones get a bottom sheet from CSS.
 export function Dialog({ open, onClose, title, description, drawer = false, width, children }) {
   const ref = useRef(null); const id = useId();
-  useEffect(() => { const element = ref.current; if (open && !element.open) { element.showModal(); element.querySelector('[data-autofocus]')?.focus(); } if (!open && element.open) element.close(); }, [open]);
+  // When the content is swapped, as from a task to its subtask, the button that did it is gone, so focus moves to the new title.
+  useEffect(() => { const element = ref.current; if (open && !element.open) { element.showModal(); element.querySelector('[data-autofocus]')?.focus(); } else if (open && !element.contains(document.activeElement)) element.querySelector('h2').focus(); if (!open && element.open) element.close(); }, [open, title]);
   return <dialog ref={ref} className={`dialog ${drawer ? 'drawer' : ''}`} style={width && { '--dialog-width': width }} aria-labelledby={id} onClose={(event) => { if (event.target === ref.current && open) onClose(); }} onMouseDown={(event) => { if (event.target === ref.current) ref.current.close(); }}>
     {open && <>
-      <div className="flex items-start justify-between gap-4 border-b border-line py-3 pr-3 pl-5"><div className="py-1.5"><h2 id={id}>{title}</h2>{description && <p className="mt-0.5 text-sm text-soft">{description}</p>}</div><IconButton label="Close" icon={X} onClick={() => ref.current.close()} /></div>
+      <div className="flex items-start justify-between gap-4 border-b border-line py-3 pr-3 pl-5"><div className="py-1.5"><h2 id={id} tabIndex={-1}>{title}</h2>{description && <p className="mt-0.5 text-sm text-soft">{description}</p>}</div><IconButton label="Close" icon={X} onClick={() => ref.current.close()} /></div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
     </>}
   </dialog>;
