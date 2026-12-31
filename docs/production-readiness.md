@@ -22,7 +22,7 @@
 - Configure trusted Vercel proxy handling and test attendance IP verification in production.
 - Configure private S3 bucket policy, IAM least privilege, encryption, lifecycle, and malware scanning.
 - Configure `ABLY_API_KEY` and verify channel authorization before enabling realtime clients.
-- Add rate limiting at the deployment boundary for authentication, uploads, messaging, and mutations.
+- Add rate limiting at the deployment boundary for uploads, messaging, and mutations. Sign-in attempts are already limited; see `docs/authentication.md`.
 - Complete accessibility review with keyboard navigation and screen reader testing.
 - Run backup/restore drills for Neon and validate incident/audit procedures.
 - Perform a security review of authorization scope, file access, logging, and PII handling.
