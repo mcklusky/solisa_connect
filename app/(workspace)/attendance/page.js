@@ -21,7 +21,7 @@ function Shift({ record, now }) {
 export default function AttendancePage() {
   const now = useNow(); const account = useAccount(); const attendance = useAttendance(true);
   return <>
-    <PageHeader title="Attendance" description="Check in and out from the hospital network. Each action needs a live connection, so nothing is recorded while you are offline." />
+    <PageHeader title="Attendance" description="Check in and out at the hospital. Your location is checked when you press the button, and at no other time. Nothing is recorded while you are offline." />
     <div className="grid gap-5">
       {now ? <section className="panel px-4 py-5 sm:px-6" aria-label="Today"><p className="mb-4 text-sm font-semibold text-soft">{longDate(now)}</p><ShiftStatus attendance={attendance} now={now} canRecord={account?.permissions.includes('attendance.write')} /></section> : <span className="skeleton h-52" />}
       <Panel title="Recent shifts">{now ? <Loaded request={attendance} empty={<EmptyState icon={Clock} title="No shifts yet">Your check-ins and check-outs will be listed here.</EmptyState>}>{(records) => <>

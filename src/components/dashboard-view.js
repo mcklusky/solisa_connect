@@ -30,7 +30,7 @@ function FirstSteps({ account, attendance, announcements, channels, now }) {
   if (!isNew || !attendance.data || !channels.data) return null;
   const steps = [
     [true, 'Choose your own password', '/profile'],
-    [attendance.data.length > 0, 'Check in from the hospital network', '/attendance'],
+    [attendance.data.length > 0, 'Check in at the hospital', '/attendance'],
     [announcements.data?.every((item) => item.acknowledgedAt) ?? true, 'Read and acknowledge the current announcements', '/announcements'],
     [channels.data.some(({ lastMessage }) => lastMessage), 'Join a conversation with your team', '/messages']
   ];
@@ -60,7 +60,7 @@ export default function DashboardView({ now, account, attendance, tasks, announc
   return <>
     <PageHeader title={`${greeting(now)}, ${firstName(account.name)}`} tabTitle="Today" description={<Summary tasks={tasks} announcements={announcements} channels={channels} now={now} />} />
     <div className="grid gap-5">
-      {noNetwork && <p className="flex items-start gap-3 rounded-xl bg-warn-tint px-4 py-3 text-warn sm:px-5"><TriangleAlert className="mt-0.5 size-5 flex-none" aria-hidden="true" /><span><strong>Nobody can check in.</strong> No office network is switched on. <Link className="font-bold underline underline-offset-3" href="/administration/networks">Set one up</Link></span></p>}
+      {noNetwork && <p className="flex items-start gap-3 rounded-xl bg-warn-tint px-4 py-3 text-warn sm:px-5"><TriangleAlert className="mt-0.5 size-5 flex-none" aria-hidden="true" /><span><strong>Nobody can check in.</strong> No branch is switched on. <Link className="font-bold underline underline-offset-3" href="/administration/networks">Set one up</Link></span></p>}
       {can('attendance.read') && <section className="panel px-4 py-5 sm:px-6" aria-label="Your shift today"><p className="mb-4 text-sm font-semibold text-soft">{longDate(now)}</p><ShiftStatus attendance={attendance} now={now} canRecord={can('attendance.write')} marks={marks} /></section>}
       <FirstSteps account={account} attendance={attendance} announcements={announcements} channels={channels} now={now} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">

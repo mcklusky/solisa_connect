@@ -3,7 +3,7 @@ import { roleLabel } from './role-label';
 
 const ACTIONS = {
   'employee.created': 'Created an employee account', 'employee.updated': 'Updated an employee', 'employee.password_reset': 'Reset a password', 'account.password_changed': 'Changed their own password',
-  'role.permissions_changed': 'Changed what a role can do', 'office_network.created': 'Added an office network', 'office_network.status_changed': 'Switched an office network on or off',
+  'role.permissions_changed': 'Changed what a role can do', 'office_network.created': 'Added a branch', 'office_network.updated': 'Changed a branch', 'office_network.status_changed': 'Switched a branch on or off',
   'channel.members_added': 'Added people to a channel', 'channel.member_removed': 'Removed someone from a channel', 'channel.left': 'Left a channel'
 };
 export const auditAction = (action) => ACTIONS[action] || sentence(action.replaceAll('.', ' '));
@@ -14,6 +14,7 @@ export function auditDetail(log) {
   let data; try { data = JSON.parse(log.metadata || '{}'); } catch { return log.metadata; }
   return [
     log.subject || data.name || data.channel, data.role && roleLabel(data.role), data.ipAddress,
+    data.location && `Within ${data.location.radiusMetres} metres of ${data.location.latitude}, ${data.location.longitude}`,
     data.fields && `Changed ${data.fields.map((field) => FIELDS[field] || field).join(', ')}`,
     data.roles && `Roles: ${data.roles.map(roleLabel).join(', ')}`,
     data.previousRoles && `Before: ${data.previousRoles.map(roleLabel).join(', ') || 'none'}`,

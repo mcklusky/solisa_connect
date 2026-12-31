@@ -16,7 +16,7 @@ describe('access control', () => {
     for (const method of methods) expect((await api(`${method} ${path.slice('../app/api/'.length, -'/route.js'.length)}`, method === 'GET' ? {} : { body: {} })).status, method).toBe(401);
   });
 
-  it.each(['GET administration/overview', 'GET audit-logs', 'GET departments', 'POST departments', 'GET employees', 'GET office-networks', 'POST office-networks', 'PATCH office-networks/[id]', 'GET announcements', 'POST announcements', 'POST announcements/[id]/acknowledge', 'POST attendance/check-in', 'POST attendance/check-out', 'GET attendance/history', 'POST report-templates', 'POST employees', 'PATCH employees/[id]', 'POST employees/[id]/reset-password', 'GET roles', 'PUT roles/[id]'])('%s requires a permission', async (target) => {
+  it.each(['GET administration/overview', 'GET audit-logs', 'GET departments', 'POST departments', 'GET employees', 'GET office-networks', 'POST office-networks', 'GET office-networks/current', 'PATCH office-networks/[id]', 'PUT office-networks/[id]', 'GET announcements', 'POST announcements', 'POST announcements/[id]/acknowledge', 'POST attendance/check-in', 'POST attendance/check-out', 'GET attendance/history', 'POST report-templates', 'POST employees', 'PATCH employees/[id]', 'POST employees/[id]/reset-password', 'GET roles', 'PUT roles/[id]'])('%s requires a permission', async (target) => {
     expect((await api(target, { as: staff, params: { id: UNKNOWN_ID } })).status).toBe(403);
   });
 
@@ -123,6 +123,36 @@ describe('administration', () => {
     const logs = await ok('GET audit-logs', { as: admin });
     expect(logs.map((log) => log.action).sort()).toEqual(['office_network.created', 'office_network.status_changed']);
     for (const log of logs) expect(log).toMatchObject({ actorUserId: adminId, entityId: id });
+    // A second entry would keep check-in open here although the first is switched off.
+    expect(await api('POST office-networks', { as: admin, body: { name: 'Copy', ipAddress: '203.0.113.99' } })).toMatchObject({ status: 409, body: { error: { message: 'Annex already uses this address' } } });
+    expect(await api('POST office-networks', { as: admin, body: { name: 'Nowhere' } })).toMatchObject({ status: 400, body: { error: { message: 'Add a location, a network, or both' } } });
+    await expect(pg.query("insert into office_networks (name, latitude) values ('Half', 5.6)")).rejects.toThrow('office_networks_proof');
+  });
+
+  it('changes a branch completely, keeps it off, and records who changed it', async () => {
+    const [{ id }] = await ok('GET office-networks', { as: admin });
+    const put = (body, target = id) => api('PUT office-networks/[id]', { as: admin, params: { id: target }, body });
+    const location = { latitude: 5.6, longitude: -0.18, radiusMetres: 300 };
+    // Its own address is not a duplicate, and it was switched off in the test above.
+    expect(await put({ name: 'Annex 2', ipAddress: '203.0.113.99', location })).toMatchObject({ status: 200, body: { data: { id, name: 'Annex 2', ipAddress: '203.0.113.99', ...location, active: false } } });
+    expect((await put({ name: 'Annex 2', location })).body.data).toMatchObject({ ipAddress: null, ...location });
+    expect((await put({ name: 'Annex', ipAddress: '203.0.113.99' })).body.data).toMatchObject({ ipAddress: '203.0.113.99', latitude: null, longitude: null, radiusMetres: null });
+    expect((await put({ name: 'Annex' })).status).toBe(400);
+    expect((await put({ name: 'Annex', location, active: true })).status).toBe(400);
+    expect((await put({ name: 'Annex', location }, UNKNOWN_ID)).status).toBe(404);
+    const other = await ok('POST office-networks', { as: admin, body: { name: 'Clinic', location } });
+    expect(await put({ name: 'Clinic', ipAddress: '203.0.113.99' }, other.id)).toMatchObject({ status: 409, body: { error: { message: 'Annex already uses this address' } } });
+    await pg.query('update office_networks set active = false where id = $1', [other.id]);
+    const changes = (await ok('GET audit-logs', { as: admin })).filter((log) => log.action === 'office_network.updated');
+    expect(changes).toHaveLength(3);
+    for (const change of changes) expect(change).toMatchObject({ actorUserId: adminId, entityId: id, subject: 'Annex' });
+  });
+
+  it('shows the address check-in would use, and none when the proxy is not trusted', async () => {
+    const from = { as: admin, headers: { 'x-forwarded-for': '198.51.100.7' } };
+    expect(await ok('GET office-networks/current', from)).toEqual({ ipAddress: '198.51.100.7' });
+    vi.stubEnv('TRUSTED_PROXY_MODE', 'false');
+    try { expect(await ok('GET office-networks/current', from)).toEqual({ ipAddress: null }); } finally { vi.unstubAllEnvs(); }
   });
 });
 
@@ -139,13 +169,13 @@ describe('attendance', () => {
     expect(await ok('GET attendance/history', { as: admin })).toHaveLength(1);
   });
 
-  describe('across midnight', () => {
+  describe('at a chosen time', () => {
     afterEach(() => vi.useRealTimers());
     // Signs in at the given moment too, so the session is valid whatever the real date is.
-    async function at(time, action) {
+    async function at(time, action, { ip = OFFICE_IP, body } = {}) {
       vi.useFakeTimers({ toFake: ['Date'], now: new Date(time) });
       const { cookie } = await signIn(ADMIN);
-      return api(`POST attendance/${action}`, { as: cookie, headers: { 'x-forwarded-for': OFFICE_IP } });
+      return api(`POST attendance/${action}`, { as: cookie, headers: { 'x-forwarded-for': ip }, body });
     }
 
     it('closes a night shift the next morning, on the day it started', async () => {
@@ -182,6 +212,29 @@ describe('attendance', () => {
       await at('2030-05-01T08:00:00Z', 'check-in');
       const today = await at('2030-05-02T07:50:00Z', 'check-in');
       expect((await at('2030-05-02T07:55:00Z', 'check-out')).body.data.id).toBe(today.body.data.id);
+    });
+
+    it('checks in and out by location, and records the branch and distance but not the position', async () => {
+      const time = '2030-06-01T08:00:00Z'; const home = '198.51.100.50';
+      const branch = await ok('POST office-networks', { as: admin, body: { name: 'North branch', location: { latitude: 5.6, longitude: -0.18, radiusMetres: 200 } } });
+      expect(branch).toMatchObject({ ipAddress: null, latitude: 5.6, longitude: -0.18, radiusMetres: 200, active: true });
+      const there = { ip: home, body: { location: { latitude: 5.601, longitude: -0.18, accuracy: 15 } } };
+      const away = { ip: home, body: { location: { latitude: 5.65, longitude: -0.18, accuracy: 15 } } };
+
+      for (const body of [undefined, {}, 'not json']) expect(await at(time, 'check-in', { ip: home, body })).toMatchObject({ status: 403, body: { error: { code: 'LOCATION_REQUIRED' } } });
+      expect(await at(time, 'check-in', away)).toMatchObject({ status: 403, body: { error: { message: expect.stringContaining('5.6 km from North branch') } } });
+      expect((await at(time, 'check-in', { ip: home, body: { location: { latitude: 5.6, longitude: -0.18 } } })).status).toBe(400);
+      const { body: { data: { id } }, status } = await at(time, 'check-in', there);
+      expect(status).toBe(200);
+      expect((await at('2030-06-01T16:00:00Z', 'check-out', away)).status).toBe(403);
+      expect(await at('2030-06-01T16:00:00Z', 'check-out', there)).toMatchObject({ status: 200, body: { data: { id, checkOutAt: '2030-06-01T16:00:00.000Z' } } });
+      const events = (await pg.query('select * from attendance_events where attendance_id = $1 order by occurred_at', [id])).rows;
+      expect(events).toMatchObject([{ event_type: 'check_in', office_id: branch.id, distance_metres: 111, verified_ip: home }, { event_type: 'check_out', office_id: branch.id, distance_metres: 111 }]);
+      expect(Object.keys(events[0]).filter((column) => /lat|lon/.test(column))).toEqual([]);
+
+      vi.useRealTimers();
+      await ok('PATCH office-networks/[id]', { as: admin, params: { id: branch.id }, body: { active: false } });
+      expect((await at('2030-06-02T08:00:00Z', 'check-in', there)).status).toBe(403);
     });
   });
 });

@@ -8,7 +8,7 @@ The menu is defined once in `src/components/navigation.js` and used by the sideb
 - **Communication**: Messages, Announcements
 - **My work**: Attendance, Tasks, Leave, Reports
 - **Hospital**: Directory, Documents, IT helpdesk, My equipment
-- **Administration**: Employees, Departments, Publish announcements, Report templates, Office networks, Roles and permissions, Audit log
+- **Administration**: Employees, Departments, Publish announcements, Report templates, Branches, Roles and permissions, Audit log
 
 Desktop has a sidebar that can be collapsed, tablets have an icon rail, and phones have a top bar, a tab bar and a "More" sheet. `Ctrl K` (or `Cmd K`) opens search across pages, people, announcements and documents.
 

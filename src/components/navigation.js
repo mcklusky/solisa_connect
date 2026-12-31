@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, ClipboardList, ClipboardPen, Clock, FileText, Laptop, LifeBuoy, ListChecks, Megaphone, MessagesSquare, ScrollText, Send, Settings2, ShieldCheck, Sun, UserCog, Users, Wifi } from 'lucide-react';
+import { Building2, CalendarDays, ClipboardList, ClipboardPen, Clock, FileText, Laptop, LifeBuoy, ListChecks, MapPin, Megaphone, MessagesSquare, ScrollText, Send, Settings2, ShieldCheck, Sun, UserCog, Users } from 'lucide-react';
 
 // "needs" hides what someone cannot use. The server enforces the same permission on every request.
 export const NAVIGATION = [
@@ -26,7 +26,7 @@ export const ADMINISTRATION = [
   { href: '/administration/departments', label: 'Departments', icon: Building2, needs: 'departments.manage', about: 'The teams people belong to.' },
   { href: '/administration/announcements', label: 'Publish announcements', icon: Send, needs: 'announcements.manage', about: 'Send a notice and see who has acknowledged it.' },
   { href: '/administration/reports', label: 'Report templates', icon: ClipboardPen, needs: 'reports.manage', about: 'Decide which questions each report asks.' },
-  { href: '/administration/networks', label: 'Office networks', icon: Wifi, needs: 'office_networks.manage', about: 'Where staff are allowed to check in from.' },
+  { href: '/administration/networks', label: 'Branches', icon: MapPin, needs: 'office_networks.manage', about: 'Where staff are allowed to check in from.' },
   { href: '/administration/roles', label: 'Roles and permissions', icon: ShieldCheck, needs: 'roles.manage', about: 'What each role can see and do.' },
   { href: '/administration/audit', label: 'Audit log', icon: ScrollText, needs: 'roles.manage', about: 'Who changed what, and when.' }
 ];

@@ -12,7 +12,7 @@ web
 
 - **Hospital staff** at Solis Medical Center / Solis Hospital: nurses, clinicians, reception, support staff. They check in on arrival, read notices, message their teams, request leave, and report IT problems, usually in short moments between other work and often on a phone *(inferred)*.
 - **HR and department managers**: publish announcements, manage departments and employee accounts, define report templates.
-- **IT administrators**: register the office networks that attendance depends on.
+- **IT administrators**: register the branches that attendance depends on.
 - **Super administrators**: control roles and permissions and review the audit log.
 
 ## Product Purpose
@@ -21,12 +21,12 @@ One secure place for staff communication and day-to-day operations around patien
 
 ## Positioning
 
-A workplace platform that belongs to one hospital: attendance is accepted only from the hospital's own network, and every screen reflects what that person's role allows.
+A workplace platform that belongs to one hospital: attendance is accepted only at the hospital's own branches, and every screen reflects what that person's role allows.
 
 ## Operating Context
 
 - Shifts run day and night, including across midnight; times are shown in `Africa/Accra`.
-- Attendance needs a live connection from an authorized office network and is never queued offline.
+- Attendance needs a live connection and a person who is at one of the branches. It is never queued offline.
 - Phones, shared desktops, and slow connections are normal *(inferred from the brief)*.
 
 ## Capabilities and Constraints
