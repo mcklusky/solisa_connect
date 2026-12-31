@@ -22,7 +22,7 @@ Failed sign-ins are counted in `login_attempts` over 15 minutes. Sign-in is refu
 
 - 5 failures for one email from one address
 - 30 failures for one email from any address
-- 100 failures from one address across all emails, except from an active office network, because staff share that address
+- 100 failures from one address across all emails, except from the internet address of an active branch, because staff share that address
 
 Signing in clears the count for that email and address, and a password reset clears it for that email. Limits are in `src/server/auth/login-limit.js`. Client addresses are only used when `TRUSTED_PROXY_MODE` is `true`; otherwise the limit is 5 failures per email from anywhere.
 
@@ -30,4 +30,4 @@ Signing in clears the count for that email and address, and a password reset cle
 
 The session token only identifies the user. `requireSession()` reads their status, roles, and permissions from the database on every request, so role changes and deactivation apply immediately. Route handlers call `requireSession()` and `requirePermission()` before services execute. Services repeat critical ownership and department checks so authorization cannot be bypassed by calling a service from another entry point. The client may hide controls for usability, but it is never trusted.
 
-Attendance check-in/check-out is the only network-restricted write domain. The server obtains the verified client IP from the trusted deployment boundary, compares it with active CIDR entries in `office_networks`, and rejects unverifiable or unauthorized requests. Client headers and Wi-Fi SSIDs are not accepted as proof.
+Attendance check-in/check-out is the only write domain restricted to a place. Every request must come from an active branch in `office_networks`, shown by its location, its exact internet address (ranges are not supported), or both; `docs/attendance.md` describes the check and its limits. The address is the verified client IP from the trusted deployment boundary. Client headers and Wi-Fi SSIDs are not accepted as proof.

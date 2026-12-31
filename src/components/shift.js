@@ -4,6 +4,7 @@ import { LogIn, LogOut } from 'lucide-react';
 import { apiRequest } from './api-request';
 import DayBand, { shiftLabel } from './day-band';
 import { dayKey, duration, minutesOfDay, relativeDay, time } from './format';
+import { currentPosition } from './position';
 import { toast } from './toast';
 import { Button, FormError } from './ui';
 import { useAction, useApi } from './use-api';
@@ -15,9 +16,15 @@ export const isOpen = (record, now) => Boolean(record.checkInAt) && !record.chec
 // Accra is UTC all year, so its midnight is UTC midnight.
 export const minutesFrom = (day, value) => (new Date(value) - Date.parse(`${day}T00:00:00Z`)) / 60_000;
 
+// The device is asked where it is only when the server needs that, so a branch known by its internet address never prompts.
+async function submit(action) {
+  const send = (payload) => apiRequest(`/api/attendance/${action}`, 'POST', payload);
+  try { await send(); } catch (error) { if (error.code !== 'LOCATION_REQUIRED') throw error; await send({ location: await currentPosition() }); }
+}
+
 export function useAttendance(enabled) {
   const request = useApi(enabled ? HISTORY : null);
-  const [record, busy, error] = useAction(async (action) => { await apiRequest(`/api/attendance/${action}`, 'POST'); await request.reload(); toast(action === 'check-in' ? 'Checked in' : 'Checked out'); });
+  const [record, busy, error] = useAction(async (action) => { await submit(action); await request.reload(); toast(action === 'check-in' ? 'Checked in' : 'Checked out'); });
   return { ...request, record, busy, actionError: error };
 }
 

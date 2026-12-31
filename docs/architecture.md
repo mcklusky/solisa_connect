@@ -15,7 +15,7 @@ Solis Connect is a modular monolith initially: one Next.js deployment owns the w
 
 Browser -> Next.js page or route handler -> session/auth guard -> Zod validation -> permission check -> service transaction -> repository/Drizzle -> audit event -> response.
 
-External services are isolated behind adapters: Ably for realtime, S3 for files, and Web Push for notifications. Attendance writes additionally pass a trusted server-side office-network verifier and fail closed when the deployment cannot establish a trusted client IP.
+External services are isolated behind adapters: Ably for realtime, S3 for files, and Web Push for notifications. Attendance writes additionally pass a server-side check that the person is at a branch, and are refused when that cannot be shown.
 
 ## Initial deployment
 
