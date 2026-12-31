@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { hasPermission, requirePermission } from '../src/server/auth/authorization';
 import { isAuthorizedOfficeIp, requireOffice } from '../src/server/integrations/office-network';
@@ -6,11 +7,17 @@ import { createLeaveRequestSchema } from '../src/server/validation/leave';
 import { updateTaskSchema } from '../src/server/validation/task-update';
 import { attendanceMutationSchema } from '../src/server/validation/attendance';
 import { createOfficeNetworkSchema } from '../src/server/validation/office-networks';
+import { config } from '../proxy';
 
 describe('authorization', () => {
   it('allows an explicit permission', () => expect(hasPermission({ permissions: ['employees.read'] }, 'employees.read')).toBe(true));
   it('denies missing permissions', () => expect(hasPermission({ permissions: [] }, 'employees.read')).toBe(false));
   it('throws for a forbidden mutation', () => expect(() => requirePermission({ permissions: [] }, 'employees.manage')).toThrow('Forbidden'));
+});
+
+describe('signed-out visitors', () => {
+  const pages = readdirSync('app/(workspace)', { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  it.each(pages)('are sent from /%s to the sign-in page', (page) => expect(config.matcher).toContain(`/${page}/:path*`));
 });
 
 describe('office network verification', () => {
