@@ -12,6 +12,8 @@ PostgreSQL is the source of truth. Drizzle schema files live in `src/db/schema`.
 - Messages remain durable in PostgreSQL; channel membership has effective access dates so authorized new members can search permitted history.
 - A conversation between two people is a channel of type `direct`. Its unique `direct_key` holds both user ids, so a pair can only have one.
 - Every read of a task goes through `findTasks` in `src/server/tasks.js`, which limits project tasks to the project's members and other tasks to their owner.
+- A subtask is a task with a `parent_id`. It belongs to the same project as its parent, cannot have subtasks of its own, and is deleted with its parent. A task cannot be finished while a subtask is open.
+- A repeating task holds its rhythm in `repeat` and always has a due date. Finishing it adds the next one, with its subtasks, and clears `repeat` on the finished one in the same transaction, so it can only be added once. No scheduled job is involved. `repeat_day` keeps the day of the month a monthly task started on, so the 31st returns after a shorter month.
 - Files are private S3 objects referenced by metadata rows and served through short-lived authorized URLs.
 - Report templates are versioned JSON schemas; submissions store the template version used, preventing historical reports from changing when templates evolve.
 - Patient-identifiable data is out of scope for this workforce platform.

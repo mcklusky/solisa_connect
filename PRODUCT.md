@@ -35,6 +35,7 @@ A workplace platform that belongs to one hospital: attendance is accepted only a
 - Channels store messages durably; live delivery and presence need an Ably key. Without one, messages still work and the interface must say so rather than pretend to be live.
 - Documents need private S3 storage. Without it, uploads and downloads report that storage is not configured.
 - It is meant to replace ClickUp for tasks and Softros LAN Messenger for staff chat. Work that a team shares lives in a project, which only its members can open; administrators get no special access. A task outside a project is private to the person who added it.
+- A task can be split into subtasks, one level deep, and a task with a due date can repeat every day, weekday, week or month. The next one appears when the current one is finished, not before.
 - Tasks and messages carry text only. Files go in Documents.
 - A shift swap is an agreement between two colleagues. The app holds no rota, so it cannot check who is due to work, and nobody approves a swap in it.
 - Not in the product: an onboarding module, calendar, rota, leave approval by managers, analytics, push notifications, helpdesk agent tools, files in chats or tasks, time tracking, and importing from ClickUp. Screens must not imply they exist.

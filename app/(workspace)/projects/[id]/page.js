@@ -9,18 +9,19 @@ import { people } from '../../../../src/components/format';
 import Members from '../../../../src/components/members';
 import { MenuItem, Popover } from '../../../../src/components/menu';
 import { PROJECTS, ProjectForm } from '../../../../src/components/project-form';
-import { byDue, Due, Priority, STATUSES, TaskDetails, TaskForm, useTasks } from '../../../../src/components/tasks';
+import { byDue, Due, Priority, Progress, STATUSES, TaskDetails, TaskForm, useTasks } from '../../../../src/components/tasks';
 import { toast } from '../../../../src/components/toast';
 import { Avatar, Button, EmptyState, ErrorState, Field, ListSkeleton, Loaded, PageHeader } from '../../../../src/components/ui';
 import { useAccount, useApi, useNow, useRefresh } from '../../../../src/components/use-api';
 
 const DONE_SHOWN = 10;
 
-function Card({ task, now, onOpen }) {
+function Card({ task, items, now, onOpen }) {
   const done = task.status === 'done';
   return <li className="grid gap-1.5 rounded-lg border border-line bg-surface p-3" draggable onDragStart={(event) => event.dataTransfer.setData('text/plain', task.id)}>
     <button className={`hit text-left font-semibold wrap-anywhere hover:text-primary hover:underline ${done ? 'text-faint line-through' : ''}`} type="button" onClick={() => onOpen(task)}>{task.title}</button>
     <Due task={task} now={now} />
+    <Progress task={task} items={items} now={now} />
     <div className="flex flex-wrap items-center justify-between gap-2 text-[0.8125rem] text-soft">
       <span className="flex min-w-0 items-center gap-1.5">{task.assigneeName ? <><Avatar name={task.assigneeName} className="size-6 text-[0.625rem]" /><span className="truncate">{task.assigneeName}</span></> : <><UserRound className="size-4 text-faint" aria-hidden="true" />Nobody yet</>}</span>
       <span className="flex items-center gap-2">{task.comments > 0 && <span className="flex items-center gap-1 tabular-nums"><MessageSquare className="size-3.5" aria-hidden="true" />{task.comments}<span className="sr-only"> comments</span></span>}<Priority task={task} /></span>
@@ -29,23 +30,25 @@ function Card({ task, now, onOpen }) {
 }
 
 // Dragging is a shortcut for a mouse. The status field in the task's details does the same with a keyboard or a finger.
-function Column({ status, label, tasks, now, onOpen, onDrop }) {
+function Column({ status, label, tasks, items, now, onOpen, onDrop }) {
   const [over, setOver] = useState(false); const [all, setAll] = useState(false);
   const shown = status === 'done' && !all ? tasks.slice(0, DONE_SHOWN) : tasks;
   return <section className={`min-w-0 rounded-xl bg-sunken p-2 ${over ? 'outline-2 outline-primary' : ''}`} aria-label={label} onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(false); }} onDrop={(event) => { event.preventDefault(); setOver(false); onDrop(event.dataTransfer.getData('text/plain'), status); }}>
     <h2 className="flex items-baseline justify-between px-2 pt-1 pb-2 text-sm">{label}<span className="font-medium text-soft tabular-nums">{tasks.length}</span></h2>
-    {shown.length ? <ul className="grid gap-2">{shown.map((task) => <Card task={task} now={now} onOpen={onOpen} key={task.id} />)}</ul> : <p className="px-2 pb-2 text-sm text-soft">Nothing here.</p>}
+    {shown.length ? <ul className="grid gap-2">{shown.map((task) => <Card task={task} items={items} now={now} onOpen={onOpen} key={task.id} />)}</ul> : <p className="px-2 pb-2 text-sm text-soft">Nothing here.</p>}
     {shown.length < tasks.length && <Button variant="quiet" size="sm" className="mt-2 w-full" onClick={() => setAll(true)}>Show all {tasks.length}</Button>}
   </section>;
 }
 
 function Board({ tasks, items, members, now, onOpen }) {
   const [person, setPerson] = useState('');
-  const visible = items.filter((task) => !person || (person === 'nobody' ? !task.assigneeId : task.assigneeId === person)).sort(byDue(now));
+  const theirs = (task) => !person || (person === 'nobody' ? !task.assigneeId : task.assigneeId === person);
+  // Subtasks stay on their task's card, so someone's card also shows when only one of its subtasks is theirs.
+  const visible = items.filter((task) => !task.parentId && (theirs(task) || items.some((item) => item.parentId === task.id && theirs(item)))).sort(byDue(now));
   const drop = (id, status) => { const task = items.find((item) => item.id === id); if (task && task.status !== status) tasks.change(task, { status }); };
   return <>
     <Field className="mb-4 sm:w-64" label="Show tasks for" hideLabel as="select" value={person} onChange={(event) => setPerson(event.target.value)} options={[['', 'Everyone’s tasks'], ...(members.data || []).map(({ userId, name }) => [userId, name]), ['nobody', 'Nobody yet']]} />
-    <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">{STATUSES.map(([status, label]) => <Column status={status} label={label} tasks={visible.filter((task) => task.status === status)} now={now} onOpen={onOpen} onDrop={drop} key={status} />)}</div>
+    <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">{STATUSES.map(([status, label]) => <Column status={status} label={label} tasks={visible.filter((task) => task.status === status)} items={items} now={now} onOpen={onOpen} onDrop={drop} key={status} />)}</div>
   </>;
 }
 
@@ -72,7 +75,7 @@ function Project() {
     </PageHeader>
     {archived && <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sunken px-4 py-3 sm:px-5"><p>This project is archived, so its tasks are not on anyone’s task list.</p>{owner && <Button variant="secondary" size="sm" icon={ArchiveRestore} onClick={() => save({ status: 'active' }, 'Project restored').catch((error) => toast(error.message, true))}>Restore</Button>}</div>}
     {now && <Loaded request={tasks} empty={<div className="panel"><EmptyState icon={SquareKanban} title="No tasks yet">{project.members === 1 ? 'Only you are here so far. Add people, then give out the first task.' : 'Add the first task and choose who will do it.'}</EmptyState></div>}>{(items) => <Board tasks={tasks} items={items} members={members} now={now} onOpen={open} />}</Loaded>}
-    <Dialog drawer open={Boolean(selected)} onClose={close} title={selected?.title || ''}>{selected && <TaskDetails task={selected} tasks={tasks} key={selected.id} />}</Dialog>
+    <Dialog drawer open={Boolean(selected)} onClose={close} title={selected?.title || ''}>{selected && <TaskDetails task={selected} tasks={tasks} onOpen={open} key={selected.id} />}</Dialog>
     <Dialog open={editing} onClose={() => setEditing(false)} title="Edit project">{editing && <ProjectForm project={project} submitLabel="Save changes" onSave={({ name, description = null }) => save({ name, description }, 'Project saved')} onClose={() => setEditing(false)} />}</Dialog>
     <Members kind="project" group={project} admin={owner} open={showMembers} onClose={() => { setShowMembers(false); tasks.reload(); }} />
     <ConfirmDialog request={confirming} onClose={() => setConfirming(null)} />

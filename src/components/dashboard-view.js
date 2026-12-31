@@ -6,7 +6,7 @@ import { Acknowledge } from './announcements';
 import { auditAction, auditDetail } from './audit';
 import { dateRange, daysBetween, inSentence, longDate, minutesOfDay, plural, relativeDay, time, when } from './format';
 import { ShiftStatus } from './shift';
-import { byDue, dueState, TaskRow } from './tasks';
+import { byDue, dueState, listed, TaskRow } from './tasks';
 import { Avatar, Button, EmptyState, Loaded, PageHeader, Panel } from './ui';
 
 const greeting = (now) => { const hour = minutesOfDay(now) / 60; return hour < 4 || hour >= 17 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'; };
@@ -53,7 +53,8 @@ export function ChannelRow({ item, now, href, active }) {
 
 export default function DashboardView({ now, account, attendance, tasks, announcements, channels, leave, audit, networks }) {
   const can = (permission) => account.permissions.includes(permission);
-  const open = tasks.data?.filter((task) => task.status !== 'done').sort(byDue(now)) || [];
+  const mine = { ...tasks, data: tasks.data && listed(tasks.data, account.id) };
+  const open = mine.data?.filter((task) => task.status !== 'done').sort(byDue(now)) || [];
   const marks = open.filter((task) => task.dueAt && ['overdue', 'today'].includes(dueState(task, now)) && daysBetween(now, task.dueAt) === 0).map((task) => ({ key: task.id, at: minutesOfDay(task.dueAt), label: `Task due ${time(task.dueAt)}: ${task.title}` }));
   const upcoming = [
     ...open.filter((task) => dueState(task, now) === 'soon').map((task) => ({ key: task.id, at: task.dueAt, title: task.title, detail: `${relativeDay(task.dueAt, now)}, ${time(task.dueAt)}`, href: '/tasks', icon: ListChecks })),
@@ -62,7 +63,7 @@ export default function DashboardView({ now, account, attendance, tasks, announc
   const noNetwork = networks?.data && !networks.data.some((network) => network.active);
 
   return <>
-    <PageHeader title={`${greeting(now)}, ${firstName(account.name)}`} tabTitle="Today" description={<Summary tasks={tasks} announcements={announcements} channels={channels} now={now} />} />
+    <PageHeader title={`${greeting(now)}, ${firstName(account.name)}`} tabTitle="Today" description={<Summary tasks={mine} announcements={announcements} channels={channels} now={now} />} />
     <div className="grid gap-5">
       {noNetwork && <p className="flex items-start gap-3 rounded-xl bg-warn-tint px-4 py-3 text-warn sm:px-5"><TriangleAlert className="mt-0.5 size-5 flex-none" aria-hidden="true" /><span><strong>Nobody can check in.</strong> No branch is switched on. <Link className="font-bold underline underline-offset-3" href="/administration/networks">Set one up</Link></span></p>}
       {can('attendance.read') && <section className="panel px-4 py-5 sm:px-6" aria-label="Your shift today"><p className="mb-4 text-sm font-semibold text-soft">{longDate(now)}</p><ShiftStatus attendance={attendance} now={now} canRecord={can('attendance.write')} marks={marks} /></section>}
@@ -70,7 +71,7 @@ export default function DashboardView({ now, account, attendance, tasks, announc
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <div className="grid gap-5">
           <Panel title="Tasks" action={<Link className="link text-sm" href="/tasks">All tasks</Link>}>
-            <Loaded request={tasks} rows={3}>{() => open.length ? <div className="rows">{open.slice(0, 5).map((task) => <TaskRow task={task} now={now} onChange={tasks.change} key={task.id} />)}</div> : <EmptyState icon={ListChecks} title="No open tasks" action={<Button href="/tasks?new=1" variant="secondary" size="sm" icon={Plus}>Add a task</Button>} />}</Loaded>
+            <Loaded request={tasks} rows={3}>{() => open.length ? <div className="rows">{open.slice(0, 5).map((task) => <TaskRow task={task} items={tasks.data} now={now} onChange={tasks.change} key={task.id} />)}</div> : <EmptyState icon={ListChecks} title="No open tasks" action={<Button href="/tasks?new=1" variant="secondary" size="sm" icon={Plus}>Add a task</Button>} />}</Loaded>
           </Panel>
           {can('announcements.read') && <Panel title="Announcements" action={<Link className="link text-sm" href="/announcements">All announcements</Link>}>
             <Loaded request={announcements} rows={3} empty={<EmptyState icon={Megaphone} title="No announcements">Notices from the hospital will appear here.</EmptyState>}>{(items) => <div className="rows">{items.slice(0, 3).map((item) => <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5" key={item.id}><div className="min-w-0 basis-64 grow"><Link className="font-semibold hover:text-primary hover:underline" href={`/announcements#${item.id}`}>{item.title}</Link><p className="line-clamp-1 text-sm text-soft">{item.body}</p><p className="text-[0.8125rem] text-faint">{item.authorName}, {inSentence(when(item.publishedAt, now))}</p></div><Acknowledge item={item} onAcknowledge={announcements.acknowledge} size="sm" /></div>)}</div>}</Loaded>
