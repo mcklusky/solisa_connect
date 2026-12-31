@@ -16,10 +16,10 @@ Run `npm run env:check` before deployment. It reports missing required variables
 ## Release sequence
 
 1. Run CI and review the production build.
-2. Apply the reviewed Drizzle migration to Neon.
+2. Apply the reviewed Drizzle migrations to Neon before deploying the code that uses them. Sign-in fails if `users.must_change_password` is missing.
 3. Configure the private S3 bucket, encryption, lifecycle policy, and least-privilege IAM credentials.
 4. Configure the trusted Vercel proxy boundary before enabling attendance writes.
-5. Provision the first administrator with `npm run db:seed` using a protected environment session.
+5. Provision the first administrator and the default role permissions with `npm run db:seed` using a protected environment session.
 6. Verify `/api/health`, authentication, attendance network rejection, private document upload, and PWA installation.
 
 Do not enable attendance writes until trusted client-IP verification has been tested against the deployed Vercel boundary. Fail closed if the IP cannot be established.

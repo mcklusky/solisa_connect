@@ -1,6 +1,7 @@
 import { config } from 'dotenv';
 import { hash } from 'bcryptjs';
-import { departments, employeeRoles, employees, permissions, roles, rolePermissions, users } from './schema.js';
+import { employeeRoles, employees, permissions, roles, rolePermissions, users } from './schema.js';
+import { DEFAULT_ROLE_PERMISSIONS, PERMISSIONS } from '../server/auth/authorization.js';
 import { eq } from 'drizzle-orm';
 
 config({ path: '.env.local' });
@@ -13,13 +14,14 @@ const password = process.env.SOLIS_ADMIN_PASSWORD;
 const name = process.env.SOLIS_ADMIN_NAME || 'Solis Administrator';
 if (!db || !email || !password) throw new Error('Set DATABASE_URL, SOLIS_ADMIN_EMAIL, and SOLIS_ADMIN_PASSWORD before provisioning an administrator.');
 if (password.length < 12) throw new Error('SOLIS_ADMIN_PASSWORD must be at least 12 characters.');
-const defaultPermissions = ['departments.read', 'departments.manage', 'employees.read', 'employees.manage', 'roles.manage', 'office_networks.manage', 'attendance.write', 'attendance.read', 'announcements.read', 'announcements.manage', 'reports.manage'];
-const defaultRoles = ['SUPER_ADMINISTRATOR', 'HR_ADMINISTRATOR', 'IT_ADMINISTRATOR', 'MANAGEMENT', 'DEPARTMENT_MANAGER', 'SUPERVISOR', 'EMPLOYEE', 'NEW_EMPLOYEE'];
-await db.insert(permissions).values(defaultPermissions.map((code) => ({ code, description: `${code} permission` }))).onConflictDoNothing({ target: permissions.code });
-await db.insert(roles).values(defaultRoles.map((role) => ({ name: role, description: `${role.replaceAll('_', ' ').toLowerCase()} access role` }))).onConflictDoNothing({ target: roles.name });
+await db.insert(permissions).values(PERMISSIONS.map((code) => ({ code, description: `${code} permission` }))).onConflictDoNothing({ target: permissions.code });
+await db.insert(roles).values(Object.keys(DEFAULT_ROLE_PERMISSIONS).map((role) => ({ name: role, description: `${role.replaceAll('_', ' ').toLowerCase()} access role` }))).onConflictDoNothing({ target: roles.name });
 const permissionRows = await db.select().from(permissions);
-const adminRole = (await db.select().from(roles).where(eq(roles.name, 'SUPER_ADMINISTRATOR')))[0];
-if (adminRole) await db.insert(rolePermissions).values(permissionRows.map((permission) => ({ roleId: adminRole.id, permissionId: permission.id }))).onConflictDoNothing();
+const roleRows = await db.select().from(roles);
+const adminRole = roleRows.find((role) => role.name === 'SUPER_ADMINISTRATOR');
+// Roles that already have permissions are left alone, so re-seeding keeps changes made in the app.
+const configured = new Set((await db.select().from(rolePermissions)).map((row) => row.roleId));
+await db.insert(rolePermissions).values(roleRows.filter((role) => role === adminRole || !configured.has(role.id)).flatMap((role) => permissionRows.filter(({ code }) => DEFAULT_ROLE_PERMISSIONS[role.name]?.includes(code)).map((permission) => ({ roleId: role.id, permissionId: permission.id })))).onConflictDoNothing();
 await db.insert(users).values({ email, name, passwordHash: await hash(password, 12) }).onConflictDoNothing({ target: users.email });
 const user = (await db.select().from(users).where(eq(users.email, email)))[0];
 if (!user) throw new Error('Administrator user could not be provisioned.');

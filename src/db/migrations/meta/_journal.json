@@ -8,6 +8,13 @@
       "when": 1798711646988,
       "tag": "0000_solis_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798712266272,
+      "tag": "0001_must_change_password",
+      "breakpoints": true
     }
   ]
 }
