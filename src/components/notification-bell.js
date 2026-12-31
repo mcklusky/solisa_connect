@@ -31,7 +31,7 @@ export default function NotificationBell() {
   return <Popover width="min(23rem, calc(100vw - 1rem))" className="btn btn-icon relative on-rail max-md:text-rail-ink max-md:hover:bg-rail-active" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} trigger={<><Bell aria-hidden="true" />{unread > 0 && <span className="count absolute top-0.5 right-0.5" aria-hidden="true">{unread}</span>}</>}>
     <div className="-m-1.5">
       <h2 className="border-b border-line px-4 py-3">Notifications</h2>
-      <div className="rows max-h-[60dvh] overflow-y-auto">{data?.items.slice(0, 6).map((item) => <NotificationRow item={item} key={item.id} onRead={read} />)}{data && !data.items.length && <p className="px-4 py-6 text-center text-sm text-soft">Nothing yet. Announcements and channel invitations appear here.</p>}{!data && <p className="px-4 py-6 text-center text-sm text-soft">{error ? error.message : 'Loading…'}</p>}</div>
+      <div className="rows max-h-[60dvh] overflow-y-auto">{data?.items.slice(0, 6).map((item) => <NotificationRow item={item} key={item.id} onRead={read} />)}{data && !data.items.length && <p className="px-4 py-6 text-center text-sm text-soft">Nothing yet. Announcements, shift swaps and channel invitations appear here.</p>}{!data && <p className="px-4 py-6 text-center text-sm text-soft">{error ? error.message : 'Loading…'}</p>}</div>
       <Link className="link block border-t border-line px-4 py-3 text-center text-sm" href="/notifications">See all notifications</Link>
     </div>
   </Popover>;
