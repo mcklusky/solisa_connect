@@ -6,7 +6,7 @@ The menu is defined once in `src/components/navigation.js` and used by the sideb
 
 - **Today**
 - **Communication**: Messages, Announcements
-- **My work**: Attendance, Tasks, Leave, Reports
+- **My work**: Attendance, Shift swaps, Tasks, Leave, Reports
 - **Hospital**: Directory, Documents, IT helpdesk, My equipment
 - **Administration**: Employees, Departments, Publish announcements, Report templates, Branches, Roles and permissions, Audit log
 

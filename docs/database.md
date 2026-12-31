@@ -4,7 +4,7 @@ PostgreSQL is the source of truth. Drizzle schema files live in `src/db/schema`.
 
 ## Core tables
 
-`users`, `login_attempts`, `employees`, `departments`, `roles`, `permissions`, `employee_roles`, `shifts`, `attendance`, `attendance_events`, `office_networks`, `communication_channels`, `channel_members`, `messages`, `message_attachments`, `message_reactions`, `announcements`, `announcement_acknowledgements`, `projects`, `tasks`, `task_comments`, `onboarding`, `onboarding_tasks`, `employee_documents`, `report_templates`, `department_reports`, `report_approvals`, `knowledge_base`, `leave_requests`, `holidays`, `helpdesk_tickets`, `assets`, `notifications`, and `audit_logs`.
+`users`, `login_attempts`, `employees`, `departments`, `roles`, `permissions`, `employee_roles`, `shifts`, `attendance`, `attendance_events`, `office_networks`, `shift_swaps`, `communication_channels`, `channel_members`, `messages`, `message_attachments`, `message_reactions`, `announcements`, `announcement_acknowledgements`, `projects`, `tasks`, `task_comments`, `onboarding`, `onboarding_tasks`, `employee_documents`, `report_templates`, `department_reports`, `report_approvals`, `knowledge_base`, `leave_requests`, `holidays`, `helpdesk_tickets`, `assets`, `notifications`, and `audit_logs`.
 
 ## Rules
 

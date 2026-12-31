@@ -17,7 +17,7 @@ web
 
 ## Product Purpose
 
-One secure place for staff communication and day-to-day operations around patient care: attendance, announcements, channels, tasks, documents, leave, reports, helpdesk and assets. It succeeds when an employee can see what needs them today, act on it in a few seconds, and get back to work. It holds no patient records.
+One secure place for staff communication and day-to-day operations around patient care: attendance, shift swaps, announcements, channels, tasks, documents, leave, reports, helpdesk and assets. It succeeds when an employee can see what needs them today, act on it in a few seconds, and get back to work. It holds no patient records.
 
 ## Positioning
 
@@ -34,7 +34,8 @@ A workplace platform that belongs to one hospital: attendance is accepted only a
 - Permissions are enforced on the server for every request. The interface hides what a person cannot use, but that is never the security boundary.
 - Channels store messages durably; live delivery and presence need an Ably key. Without one, messages still work and the interface must say so rather than pretend to be live.
 - Documents need private S3 storage. Without it, uploads and downloads report that storage is not configured.
-- Not in the product: an onboarding module, calendar, leave approval by managers, analytics, push notifications, and helpdesk agent tools. Screens must not imply they exist.
+- A shift swap is an agreement between two colleagues. The app holds no rota, so it cannot check who is due to work, and nobody approves a swap in it.
+- Not in the product: an onboarding module, calendar, rota, leave approval by managers, analytics, push notifications, and helpdesk agent tools. Screens must not imply they exist.
 
 ## Brand Commitments
 
