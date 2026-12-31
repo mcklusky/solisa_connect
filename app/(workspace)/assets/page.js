@@ -1,5 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Laptop } from 'lucide-react';
+import { DataTable } from '../../../src/components/data-table';
+import { date, sentence } from '../../../src/components/format';
+import { Badge, Button, EmptyState, Loaded, PageHeader } from '../../../src/components/ui';
+import { useApi } from '../../../src/components/use-api';
 
-export default function AssetsPage() { const [assets, setAssets] = useState([]); const [message, setMessage] = useState('Loading assigned assets…'); useEffect(() => { fetch('/api/assets').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load assets'); setAssets(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []); return <main className="p-6 lg:p-10"><div className="mx-auto max-w-5xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">IT operations</p><h1 className="mt-2 text-3xl font-bold text-slate-900">My assets</h1><p className="mt-2 text-slate-600">Equipment currently assigned to you.</p>{message && <p className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-slate-600">{message}</p>}<div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><table className="w-full text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Asset tag</th><th className="px-5 py-3">Type</th><th className="px-5 py-3">Make/model</th><th className="px-5 py-3">Status</th></tr></thead><tbody className="divide-y divide-slate-100">{assets.map((asset) => <tr key={asset.id}><td className="px-5 py-4 font-medium text-slate-900">{asset.assetTag}</td><td className="px-5 py-4">{asset.assetType}</td><td className="px-5 py-4">{asset.makeModel || '—'}</td><td className="px-5 py-4">{asset.status}</td></tr>)}</tbody></table>{!message && assets.length === 0 && <p className="p-8 text-center text-slate-500">No assets assigned.</p>}</div></div></main>; }
+const COLUMNS = [
+  { label: 'Equipment', lead: true, render: (asset) => <><span className="block font-semibold text-ink">{asset.assetType}</span><span>{asset.makeModel}</span></> },
+  { label: 'Asset tag', render: (asset) => <span className="tabular-nums">{asset.assetTag}</span> },
+  { label: 'Serial number', render: (asset) => asset.serialNumber },
+  { label: 'Given to you', render: (asset) => asset.issuedAt && date(asset.issuedAt) },
+  { label: 'Status', render: (asset) => <Badge tone="info">{sentence(asset.status)}</Badge> },
+  { label: 'Actions', actions: true, render: (asset) => <Button variant="quiet" size="sm" href={`/helpdesk?new=1&asset=${encodeURIComponent(asset.assetTag)}`} aria-label={`Report a problem with ${asset.assetTag}`}>Report a problem</Button> }
+];
+
+export default function AssetsPage() {
+  const assets = useApi('/api/assets');
+  return <><PageHeader title="My equipment" description="Hospital property in your care." /><section className="panel overflow-hidden" aria-label="Equipment"><Loaded request={assets} empty={<EmptyState icon={Laptop} title="Nothing is assigned to you">Laptops, phones and badges appear here once IT records them in your name.</EmptyState>}>{(items) => <DataTable caption="Equipment assigned to you" columns={COLUMNS} rows={items} />}</Loaded></section></>;
+}

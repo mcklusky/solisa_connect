@@ -1,4 +1,16 @@
 import Image from 'next/image';
+import Logo from '../src/components/logo';
+import { Button } from '../src/components/ui';
+import preview from '../public/brand/product-preview.png';
+
+export const metadata = { title: 'Solis Connect' };
+
 export default function HomePage() {
-  return <main className="landing-page"><section className="landing-hero"><div className="landing-copy"><Image className="landing-logo" src="/brand/solis-logo.png" width={220} height={64} alt="Solis Hospital" /><p className="eyebrow">Solis Medical Center · Employee experience</p><h1>One calm place for the work that matters.</h1><p className="landing-intro">Connect your teams, coordinate daily operations, and keep every employee informed from a secure workplace designed for healthcare.</p><div className="landing-actions"><a className="primary-action" href="/login">Sign in to Solis Connect <span>→</span></a><a className="secondary-action" href="/demo">Explore the preview</a></div><div className="trust-row"><span><i /> Secure by design</span><span><i /> Built for Solis teams</span></div></div><div className="landing-preview"><div className="preview-top"><span className="preview-dot" /><span className="preview-title">Solis Connect</span><span className="preview-date">Today</span></div><div className="preview-body"><p className="preview-kicker">Wednesday, December 30</p><h2>Good morning, Ama</h2><div className="preview-grid"><div /><div /><div /></div><div className="preview-line" /><div className="preview-line short" /></div></div></section></main>;
+  return <main className="brand-panel min-h-dvh overflow-hidden" data-theme="dark">
+    <header className="mx-auto flex max-w-[84rem] items-center justify-between px-5 py-5 sm:px-10"><Logo onDark priority className="w-24 sm:w-28" /><Button href="/login" variant="secondary">Sign in</Button></header>
+    <section className="mx-auto max-w-[84rem] px-5 pt-8 pb-12 sm:px-10 lg:pt-14">
+      <h1 className="max-w-[24ch] text-4xl leading-[1.08] font-bold tracking-tight text-rail-ink sm:text-6xl">The working day at Solis Hospital, in one place.</h1><p className="mt-6 max-w-[52ch] text-lg">Attendance, notices, team channels, tasks, leave and IT help for everyone who works here, on any phone or computer.</p><div className="mt-8 flex flex-wrap gap-3"><Button href="/login" size="lg">Sign in to Solis Connect</Button><Button href="/demo" size="lg" variant="secondary">Look around with sample data</Button></div>
+    </section>
+    <figure className="mx-auto max-w-[84rem] px-5 pb-16 sm:px-10"><Image className="h-auto w-full rounded-xl border border-rail-active shadow-(--shadow)" src={preview} sizes="(max-width: 84rem) 100vw, 84rem" alt="The Today screen: a check-in button above a 24-hour strip of the shift, with tasks, announcements and messages below" /><figcaption className="mt-3 text-sm">The Today screen with sample data.</figcaption></figure>
+  </main>;
 }

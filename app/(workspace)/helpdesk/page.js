@@ -1,5 +1,40 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { ChevronDown, LifeBuoy } from 'lucide-react';
+import { apiRequest } from '../../../src/components/api-request';
+import { CreateDialog, Form } from '../../../src/components/dialog';
+import { inSentence, sentence, when } from '../../../src/components/format';
+import { toast } from '../../../src/components/toast';
+import { Badge, EmptyState, Field, ListSkeleton, Loaded, PageHeader, Tabs } from '../../../src/components/ui';
+import { useApi, useNow } from '../../../src/components/use-api';
 
-export default function HelpdeskPage() { const [tickets, setTickets] = useState([]); const [form, setForm] = useState({ category: 'software', subject: '', description: '', priority: 'normal' }); const [message, setMessage] = useState('Loading tickets…'); useEffect(() => { fetch('/api/helpdesk/tickets').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load tickets'); setTickets(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []); async function submit(event) { event.preventDefault(); const response = await fetch('/api/helpdesk/tickets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form) }); const body = await response.json(); if (!response.ok) { setMessage(body.error?.message || 'Unable to create ticket'); return; } setTickets((current) => [body.data, ...current]); setForm({ category: 'software', subject: '', description: '', priority: 'normal' }); setMessage('Ticket submitted.'); } return <main className="p-6 lg:p-10"><div className="mx-auto max-w-4xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">IT support</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Helpdesk</h1><p className="mt-2 text-slate-600">Submit a support ticket and track its progress.</p><form className="mt-8 grid gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2" onSubmit={submit}><select className="rounded-lg border border-slate-300 px-3 py-2" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}><option value="software">Software</option><option value="hardware">Hardware</option><option value="access">Access</option><option value="network">Network</option><option value="other">Other</option></select><select className="rounded-lg border border-slate-300 px-3 py-2" value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })}><option value="normal">Normal</option><option value="low">Low</option><option value="high">High</option><option value="urgent">Urgent</option></select><input className="rounded-lg border border-slate-300 px-3 py-2 sm:col-span-2" value={form.subject} onChange={(event) => setForm({ ...form, subject: event.target.value })} placeholder="Subject" required /><textarea className="min-h-28 rounded-lg border border-slate-300 px-3 py-2 sm:col-span-2" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Describe the issue" required /><button className="rounded-lg bg-blue-800 px-4 py-2 font-semibold text-white sm:col-span-2" type="submit">Submit ticket</button></form>{message && <p className="mt-4 text-sm text-slate-600">{message}</p>}<div className="mt-6 space-y-3">{tickets.map((ticket) => <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={ticket.id}><div className="flex justify-between gap-3"><h2 className="font-semibold text-slate-900">{ticket.subject}</h2><span className="text-xs font-semibold text-slate-500">{ticket.status}</span></div><p className="mt-2 text-sm text-slate-600">{ticket.category} · {ticket.priority}</p></article>)}</div></div></main>; }
+const CATEGORIES = [['hardware', 'Device or hardware'], ['software', 'Software'], ['access', 'Sign-in or access'], ['network', 'Network or Wi-Fi'], ['other', 'Something else']];
+const PRIORITIES = [['low', 'Low: can wait'], ['normal', 'Normal'], ['high', 'High: slowing my work'], ['urgent', 'Urgent: work has stopped']];
+const TONES = { open: 'warn', in_progress: 'info', resolved: 'ok', closed: undefined };
+const finished = (ticket) => ['resolved', 'closed'].includes(ticket.status);
+
+function TicketForm({ onSubmit, onClose }) {
+  const asset = useSearchParams().get('asset');
+  return <Form submitLabel="Send to IT" onCancel={onClose} onSubmit={async (values) => { await onSubmit(values); onClose(); }}>
+    <Field label="What is the problem" name="subject" minLength={3} maxLength={180} defaultValue={asset ? `Problem with ${asset}` : ''} required autoFocus />
+    <div className="grid gap-4 sm:grid-cols-2"><Field label="About" as="select" name="category" options={CATEGORIES} required /><Field label="Priority" as="select" name="priority" options={PRIORITIES} defaultValue="normal" required /></div>
+    <Field label="What happened" as="textarea" name="description" minLength={5} maxLength={5000} hint="Say where you are and what you were doing. Do not include patient details." required />
+  </Form>;
+}
+
+function Helpdesk() {
+  const tickets = useApi('/api/helpdesk/tickets'); const now = useNow(); const [view, setView] = useState('active');
+  const submit = async (values) => { const ticket = await apiRequest('/api/helpdesk/tickets', 'POST', values); tickets.update((items) => [ticket, ...items]); toast('Sent to the IT helpdesk'); };
+  const total = (done) => tickets.data?.filter((ticket) => finished(ticket) === done).length;
+  return <>
+    <PageHeader title="IT helpdesk" description="Report a problem and follow it until it is fixed."><CreateDialog label="Report a problem">{(close) => <TicketForm onSubmit={submit} onClose={close} />}</CreateDialog></PageHeader>
+    <section className="panel" aria-label="Your tickets">
+      <div className="border-b border-line p-2"><Tabs label="Show" value={view} onChange={setView} options={[['active', 'Active', total(false)], ['finished', 'Resolved', total(true)]]} /></div>
+      {now ? <Loaded request={tickets}>{(items) => { const visible = items.filter((ticket) => finished(ticket) === (view === 'finished')); return visible.length ? <div className="rows">{visible.map((ticket) => <details className="group" key={ticket.id}><summary className="flex list-none items-start justify-between gap-4 px-4 py-4 hover:bg-sunken sm:px-5 [&::-webkit-details-marker]:hidden"><span className="min-w-0"><span className="block font-semibold">{ticket.subject}</span><span className="block text-sm text-soft">{sentence(ticket.category)}, {ticket.priority} priority. Sent {inSentence(when(ticket.createdAt, now))}</span></span><span className="flex flex-none items-center gap-2"><Badge tone={TONES[ticket.status]}>{sentence(ticket.status)}</Badge><ChevronDown className="size-4 text-faint transition-transform group-open:rotate-180" aria-hidden="true" /></span></summary><p className="max-w-[70ch] px-4 pb-4 whitespace-pre-wrap sm:px-5">{ticket.description}</p></details>)}</div> : <EmptyState icon={LifeBuoy} title={view === 'active' ? 'No active tickets' : 'Nothing resolved yet'}>{view === 'active' ? 'Report a problem when a device, sign-in or system is not working.' : 'Fixed problems move here.'}</EmptyState>; }}</Loaded> : <ListSkeleton />}
+    </section>
+  </>;
+}
+
+export default function HelpdeskPage() { return <Suspense fallback={<div className="panel"><ListSkeleton /></div>}><Helpdesk /></Suspense>; }

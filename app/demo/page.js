@@ -1,7 +1,11 @@
-import Link from 'next/link';
-import Image from 'next/image';
-const metrics = [['Present today', '42', 'Across 6 departments'], ['Open tasks', '18', '5 due this week'], ['Unread messages', '7', 'Across 3 channels'], ['Open tickets', '4', 'IT support queue']];
-const announcements = ['Quarterly staff meeting — Friday at 3:00 PM', 'Updated infection prevention policy is now available', 'Welcome to our new clinical team members'];
-const tasks = [['Prepare end-of-day report', 'In progress', 'High'], ['Review onboarding checklist', 'To do', 'Medium'], ['Confirm department meeting room', 'Done', 'Low']];
-const modules = [['Messages', '/messages'], ['Attendance', '/attendance'], ['Tasks', '/tasks'], ['Announcements', '/announcements'], ['Helpdesk', '/helpdesk'], ['Document centre', '/documents']];
-export default function DemoPage() { return <main className="demo-page"><header className="demo-header"><Image src="/brand/solis-logo.png" width={160} height={48} alt="Solis Hospital" /><div><span className="demo-badge">DEMO MODE</span><Link href="/login">Sign in →</Link></div></header><div className="demo-content"><p className="eyebrow">Solis Connect preview</p><h1>Good morning, Ama</h1><p className="demo-subtitle">Your employee workspace, thoughtfully organized.</p><div className="demo-metrics">{metrics.map(([label, value, detail]) => <article className="demo-metric" key={label}><p>{label}</p><strong>{value}</strong><small>{detail}</small></article>)}</div><div className="demo-columns"><section className="demo-panel"><div className="panel-heading"><h2>Recent announcements</h2><span>View all</span></div>{announcements.map((item) => <div className="announcement-row" key={item}><span className="announcement-mark" />{item}<b>›</b></div>)}</section><section className="demo-panel"><div className="panel-heading"><h2>My tasks</h2><span>Open tasks</span></div>{tasks.map(([title, status, priority]) => <div className="task-row" key={title}><span className="task-check">{status === 'Done' ? '✓' : ''}</span><div><strong>{title}</strong><small>{priority} priority · {status}</small></div></div>)}</section></div><section className="module-strip"><h2>Explore your workspace</h2><div>{modules.map(([label, href]) => <Link href={href} key={label}>{label}<span>→</span></Link>)}</div></section><p className="demo-note">Demo data is illustrative only and is not stored in the production database.</p></div></main>; }
+import DemoDashboard from '../../src/components/demo-dashboard';
+import Logo from '../../src/components/logo';
+import { Button } from '../../src/components/ui';
+
+export default function DemoPage() {
+  return <>
+    <header className="flex items-center justify-between gap-4 bg-rail px-4 py-3 text-rail-ink sm:px-8"><Logo onDark priority className="w-16" /><p className="text-sm max-sm:hidden"><strong>Sample data.</strong> The people and messages here are made up, and nothing you do is saved.</p><Button href="/login" variant="secondary" size="sm">Sign in</Button></header>
+    <p className="bg-warn-tint px-4 py-2 text-center text-sm text-warn sm:hidden"><strong>Sample data.</strong> Nothing here is real or saved.</p>
+    <main className="mx-auto max-w-[76rem] px-4 py-6 sm:px-8 sm:py-8"><DemoDashboard /></main>
+  </>;
+}

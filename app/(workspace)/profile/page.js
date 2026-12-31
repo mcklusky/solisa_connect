@@ -1,6 +1,37 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import ChangePasswordForm from '../../../src/components/change-password-form';
+import { date, sentence } from '../../../src/components/format';
+import { roleLabel } from '../../../src/components/role-label';
+import { setTheme, useTheme } from '../../../src/components/theme';
+import { Avatar, Badge, ErrorState, ListSkeleton, PageHeader, Panel } from '../../../src/components/ui';
+import { ACCOUNT, reload, useApiState } from '../../../src/components/use-api';
 
-export default function ProfilePage() { const [profile, setProfile] = useState(null); const [message, setMessage] = useState('Loading profile…'); useEffect(() => { fetch('/api/employees/me').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load profile'); setProfile(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []); return <main className="p-6 lg:p-10"><div className="mx-auto max-w-3xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">My account</p><h1 className="mt-2 text-3xl font-bold text-slate-900">My profile</h1>{message && <p className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-slate-600">{message}</p>}{profile && <section className="mt-8 grid gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2"><div><p className="text-xs uppercase tracking-wide text-slate-500">Name</p><p className="mt-1 font-medium text-slate-900">{profile.name}</p></div><div><p className="text-xs uppercase tracking-wide text-slate-500">Employee ID</p><p className="mt-1 font-medium text-slate-900">{profile.employeeNumber}</p></div><div><p className="text-xs uppercase tracking-wide text-slate-500">Email</p><p className="mt-1 font-medium text-slate-900">{profile.email}</p></div><div><p className="text-xs uppercase tracking-wide text-slate-500">Department</p><p className="mt-1 font-medium text-slate-900">{profile.department || '—'}</p></div><div><p className="text-xs uppercase tracking-wide text-slate-500">Position</p><p className="mt-1 font-medium text-slate-900">{profile.jobTitle}</p></div><div><p className="text-xs uppercase tracking-wide text-slate-500">Status</p><p className="mt-1 font-medium text-emerald-700">{profile.employmentStatus}</p></div></section>}{profile && <ChangePasswordForm required={profile.mustChangePassword} />}</div></main>; }
+const THEMES = [['system', 'Match device', Monitor], ['light', 'Light', Sun], ['dark', 'Dark', Moon]];
+
+function Appearance() {
+  const theme = useTheme();
+  return <fieldset className="grid grid-cols-3 gap-2 p-4 sm:p-5"><legend className="sr-only">Appearance</legend>{THEMES.map(([value, label, Icon]) => <label className="grid cursor-pointer justify-items-center gap-1.5 rounded-lg border border-line-strong px-2 py-3 text-center text-sm font-semibold has-checked:border-primary has-checked:bg-tint has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary" key={value}><input className="sr-only" type="radio" name="theme" value={value} checked={theme === value} onChange={() => setTheme(value)} /><Icon className="size-5" aria-hidden="true" />{label}</label>)}</fieldset>;
+}
+
+export default function ProfilePage() {
+  const { data: account, error } = useApiState(ACCOUNT);
+  if (!account) return <><PageHeader title="Profile and settings" /><div className="panel">{error ? <ErrorState error={error} onRetry={() => reload(ACCOUNT)} /> : <ListSkeleton />}</div></>;
+  if (account.mustChangePassword) return <><PageHeader title="Choose your own password" description="You signed in with a temporary password. Replace it to open the rest of Solis Connect." /><section className="panel max-w-xl p-5 sm:p-6"><ChangePasswordForm required /></section></>;
+  const details = [['Email', account.email], ['Employee ID', account.employeeNumber], ['Department', account.department || 'Not set'], ['Job title', account.jobTitle], ['Joined', account.joinedAt ? date(account.joinedAt) : 'Not recorded'], ['Employment', sentence(account.employmentStatus)]];
+  return <>
+    <PageHeader title="Profile and settings" />
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      <Panel>
+        <div className="flex items-center gap-4 border-b border-line p-4 sm:p-5"><Avatar name={account.name} className="size-14 text-lg" /><div className="min-w-0"><h2 className="text-xl">{account.name}</h2><p className="mt-1 flex flex-wrap gap-1.5">{account.roles.length ? account.roles.map((role) => <Badge tone="info" key={role}>{roleLabel(role)}</Badge>) : <Badge>No role</Badge>}</p></div></div>
+        <dl className="grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 sm:p-5">{details.map(([label, value]) => <div key={label}><dt className="text-sm text-faint">{label}</dt><dd className="font-semibold wrap-anywhere">{value}</dd></div>)}</dl>
+        <p className="border-t border-line px-4 py-3 text-sm text-soft sm:px-5">Something wrong? Human Resources can correct these details.</p>
+      </Panel>
+      <div className="grid gap-5">
+        <Panel title="Appearance"><Appearance /></Panel>
+        <Panel title="Password"><div className="p-4 sm:p-5"><ChangePasswordForm /></div></Panel>
+      </div>
+    </div>
+  </>;
+}

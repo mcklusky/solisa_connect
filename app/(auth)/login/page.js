@@ -1,3 +1,24 @@
-import Image from 'next/image';
+import Link from 'next/link';
+import HospitalClock from '../../../src/components/hospital-clock';
 import LoginForm from '../../../src/components/login-form';
-export default function LoginPage() { return <main className="unusual-login"><div className="login-orbit" aria-hidden="true"><span className="orbit-ring ring-one" /><span className="orbit-ring ring-two" /><span className="orbit-node node-one" /><span className="orbit-node node-two" /><span className="orbit-node node-three" /></div><section className="login-command"><div className="command-top"><Image src="/brand/solis-logo-dark.png" width={185} height={54} alt="Solis Hospital" /><span className="secure-pill"><i /> Secure workplace</span></div><div className="command-copy"><p className="eyebrow">Solis Connect · 06:00 shift brief</p><h2>Everything your team needs,<br /><em>in one rhythm.</em></h2><p>From the first check-in to the last handover, keep the work around patient care moving clearly and calmly.</p></div><div className="command-status"><div><span className="status-number">06</span><span><strong>Departments connected</strong><small>One shared workplace</small></span></div><div><span className="status-number status-teal">24</span><span><strong>Hours of continuity</strong><small>Updates when they matter</small></span></div></div><div className="command-footer"><span className="pulse-line" /> <span>Systems operational</span><span className="command-year">SOLIS · 2026</span></div></section><section className="login-entry"><div className="entry-card"><div className="entry-mark">S</div><p className="eyebrow">Employee access</p><h1>Welcome in.</h1><p className="entry-subtitle">Sign in to enter your Solis workspace.</p><LoginForm /><a className="login-demo-link" href="/demo">Take a guided preview <span>↗</span></a><p className="login-note">Need access? Contact your Solis administrator.</p></div><p className="entry-privacy">Protected workspace <span>·</span> Your account is secured by Solis</p></section></main>; }
+import Logo from '../../../src/components/logo';
+
+export const metadata = { title: 'Sign in · Solis Connect' };
+
+export default function LoginPage() {
+  return <main className="grid min-h-dvh max-lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    <section className="brand-panel flex flex-col justify-between gap-8 px-6 py-5 sm:px-10 lg:px-16 lg:py-14" data-theme="dark">
+      <Logo onDark priority className="w-24 lg:w-44" />
+      <div className="max-lg:hidden"><p className="max-w-[16ch] text-4xl leading-[1.12] font-bold tracking-tight text-balance text-rail-ink xl:text-5xl">Your shift, your team and your notices, in one place.</p><p className="mt-5 max-w-[46ch] text-lg">Check in when you arrive, see what needs you today, and reach any department.</p></div>
+      <div className="max-lg:hidden"><HospitalClock /></div>
+    </section>
+    <section className="flex items-start justify-center bg-surface px-6 py-10 sm:px-10 lg:items-center">
+      <div className="w-full max-w-sm">
+        <h1 className="text-3xl">Sign in to Solis Connect</h1>
+        <p className="mt-2 mb-7 text-soft">Use your Solis work email.</p>
+        <LoginForm />
+        <p className="mt-6 border-t border-line pt-5 text-sm text-soft">New here, or forgotten your password? Ask Human Resources or the IT helpdesk to set you up. <Link className="link" href="/demo">Look around with sample data</Link></p>
+      </div>
+    </section>
+  </main>;
+}

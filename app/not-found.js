@@ -1,3 +1,4 @@
-import Link from 'next/link';
+import { MapPinOff } from 'lucide-react';
+import { Button, EmptyState } from '../src/components/ui';
 
-export default function NotFound() { return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><section className="max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm"><p className="text-sm font-semibold text-teal-700">404</p><h1 className="mt-2 text-2xl font-bold text-slate-900">Page not found</h1><p className="mt-2 text-slate-600">The page you requested does not exist.</p><Link className="mt-6 inline-block rounded-lg bg-blue-800 px-4 py-2 font-semibold text-white" href="/dashboard">Return to dashboard</Link></section></main>; }
+export default function NotFound() { return <main className="grid min-h-dvh place-items-center p-6"><title>Page not found · Solis Connect</title><div className="panel w-full max-w-lg"><h1 className="sr-only">Page not found</h1><EmptyState icon={MapPinOff} title="There is no page here" action={<Button href="/dashboard">Go to Today</Button>}>The link may be old, or the address may have a typing mistake.</EmptyState></div></main>; }

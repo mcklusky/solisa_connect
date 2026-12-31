@@ -1,1 +1,1 @@
-export default function Loading() { return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><p className="text-sm font-medium text-slate-600">Loading Solis Connect…</p></main>; }
+export default function Loading() { return <main className="grid min-h-dvh place-items-center text-soft"><p className="flex items-center gap-3" role="status"><span className="spinner" aria-hidden="true" />Loading Solis Connect…</p></main>; }

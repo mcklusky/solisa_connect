@@ -1,5 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { ScrollText } from 'lucide-react';
+import { auditAction, auditDetail } from '../../../../src/components/audit';
+import { DataTable } from '../../../../src/components/data-table';
+import { when } from '../../../../src/components/format';
+import { EmptyState, Field, ListSkeleton, Loaded, PageHeader } from '../../../../src/components/ui';
+import { useApi, useNow } from '../../../../src/components/use-api';
 
-export default function AuditPage() { const [logs, setLogs] = useState([]); const [message, setMessage] = useState('Loading audit events…'); useEffect(() => { fetch('/api/audit-logs').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load audit events'); setLogs(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []); return <main className="p-6 lg:p-10"><div className="mx-auto max-w-6xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">Administration</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Audit log</h1><p className="mt-2 text-slate-600">Recent security-sensitive actions.</p>{message && <p className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-slate-600">{message}</p>}<div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Action</th><th className="px-5 py-3">Entity</th><th className="px-5 py-3">Time</th><th className="px-5 py-3">Metadata</th></tr></thead><tbody className="divide-y divide-slate-100">{logs.map((log) => <tr key={log.id}><td className="px-5 py-4 font-medium text-slate-900">{log.action}</td><td className="px-5 py-4">{log.entityType}</td><td className="px-5 py-4">{new Date(log.createdAt).toLocaleString()}</td><td className="max-w-sm truncate px-5 py-4 text-slate-500">{log.metadata || '—'}</td></tr>)}</tbody></table>{!message && logs.length === 0 && <p className="p-8 text-center text-slate-500">No audit events yet.</p>}</div></div></div></main>; }
+export default function AuditPage() {
+  const audit = useApi('/api/audit-logs'); const now = useNow(); const [query, setQuery] = useState('');
+  const visible = audit.data?.filter((log) => `${log.actorName || 'System'} ${auditAction(log.action)} ${auditDetail(log)}`.toLowerCase().includes(query.trim().toLowerCase())) || [];
+  const columns = [
+    { label: 'What happened', lead: true, render: (log) => <span className="font-semibold text-ink">{auditAction(log.action)}</span> },
+    { label: 'Who', render: (log) => log.actorName || 'System' },
+    { label: 'Details', render: (log) => auditDetail(log) },
+    { label: 'When', render: (log) => <time className="whitespace-nowrap" dateTime={log.createdAt}>{when(log.createdAt, now)}</time> }
+  ];
+  return <>
+    <PageHeader title="Audit log" description="The latest 100 security-sensitive changes. Entries cannot be edited here." />
+    <section className="panel overflow-hidden" aria-label="Audit log">
+      <div className="border-b border-line p-3"><Field className="sm:w-80" label="Search the audit log" hideLabel type="search" placeholder="Search by person or change" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+      {now ? <Loaded request={audit} rows={6} empty={<EmptyState icon={ScrollText} title="No changes recorded yet" />}>{() => visible.length ? <DataTable caption="Audit log" columns={columns} rows={visible} /> : <EmptyState icon={ScrollText} title="Nothing matches">Try a name, or a word like “role” or “network”.</EmptyState>}</Loaded> : <ListSkeleton />}
+    </section>
+  </>;
+}

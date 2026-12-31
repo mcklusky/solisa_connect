@@ -26,6 +26,8 @@ For local environment setup, open `http://localhost:3000/setup`.
 - [Folder structure](docs/folder-structure.md)
 - [Database design](docs/database.md)
 - [Authentication and authorization](docs/authentication.md)
+- [Product context](PRODUCT.md)
+- [Design system](DESIGN.md)
 - [UI and navigation](docs/ui-navigation.md)
 - [PWA strategy](docs/pwa.md)
 - [Security](docs/security.md)

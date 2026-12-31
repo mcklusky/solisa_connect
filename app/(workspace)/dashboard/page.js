@@ -1,3 +1,20 @@
-import Link from 'next/link';
-const cards = [['Attendance', 'Not checked in', 'Start your day', '/attendance', '◷'], ['Tasks', '0 assigned today', 'View your workload', '/tasks', '✓'], ['Messages', 'No unread messages', 'Open your inbox', '/messages', '✦'], ['Announcements', 'Up to date', 'View updates', '/announcements', '◈']];
-export default function DashboardPage() { return <main className="page-frame"><div className="page-heading"><div><p className="eyebrow">Employee workspace</p><h1>Good morning</h1><p className="page-subtitle">Here is your Solis Connect overview for today.</p></div><Link className="primary-action" href="/attendance">Check in <span>→</span></Link></div><section className="dashboard-grid">{cards.map(([title, value, action, href, icon]) => <article className="overview-card" key={title}><div className="overview-card-top"><span className="overview-icon">{icon}</span><span className="overview-label">{title}</span></div><strong>{value}</strong><Link href={href}>{action} <span>→</span></Link></article>)}</section><div className="dashboard-columns"><section className="content-panel"><div className="panel-heading"><div><p className="eyebrow">Your day</p><h2>Today at Solis</h2></div><span className="panel-muted">December 30, 2026</span></div><div className="timeline"><div><span className="timeline-dot active" /><div><strong>Start your day</strong><p>Check in when you arrive at the office.</p></div><Link href="/attendance">Open attendance</Link></div><div><span className="timeline-dot" /><div><strong>Stay in sync</strong><p>Review team updates and important announcements.</p></div><Link href="/announcements">View updates</Link></div><div><span className="timeline-dot" /><div><strong>Keep momentum</strong><p>Complete your assigned tasks before end of day.</p></div><Link href="/tasks">View tasks</Link></div></div></section><section className="content-panel quick-panel"><div className="panel-heading"><div><p className="eyebrow">Shortcuts</p><h2>Quick actions</h2></div></div><Link href="/documents/upload">Upload a document <span>↗</span></Link><Link href="/helpdesk">Ask IT for help <span>↗</span></Link><Link href="/leave">Request leave <span>↗</span></Link><Link href="/reports">Submit a report <span>↗</span></Link></section></div></main>; }
+'use client';
+
+import { useAnnouncements } from '../../../src/components/announcements';
+import DashboardView, { DashboardSkeleton } from '../../../src/components/dashboard-view';
+import { useAttendance } from '../../../src/components/shift';
+import { useTasks } from '../../../src/components/tasks';
+import { ErrorState } from '../../../src/components/ui';
+import { ACCOUNT, reload, useApi, useApiState, useNow } from '../../../src/components/use-api';
+
+export default function DashboardPage() {
+  const now = useNow(); const { data: account, error } = useApiState(ACCOUNT);
+  const can = (permission) => account?.permissions.includes(permission);
+  const props = {
+    attendance: useAttendance(can('attendance.read')), tasks: useTasks(), announcements: useAnnouncements(can('announcements.read')), channels: useApi('/api/channels'), leave: useApi('/api/leave'),
+    audit: useApi(can('roles.manage') ? '/api/audit-logs' : null), networks: useApi(can('office_networks.manage') ? '/api/office-networks' : null)
+  };
+  if (!account && error) return <div className="panel"><ErrorState error={error} onRetry={() => reload(ACCOUNT)} /></div>;
+  if (!now || !account) return <DashboardSkeleton />;
+  return <DashboardView now={now} account={account} {...props} announcements={can('announcements.read') ? props.announcements : { data: [] }} audit={can('roles.manage') ? props.audit : null} networks={can('office_networks.manage') ? props.networks : null} />;
+}
