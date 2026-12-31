@@ -11,15 +11,18 @@ export async function GET() {
     const joined = await db.select({ channel: communicationChannels, membership: channelMembers }).from(channelMembers).innerJoin(communicationChannels, eq(communicationChannels.id, channelMembers.channelId)).where(and(eq(channelMembers.userId, user.id), eq(communicationChannels.archived, false)));
     if (!joined.length) return jsonOk([]);
     const inMyChannels = (column) => inArray(column, joined.map(({ channel }) => channel.id));
-    const [members, unread, latest] = await Promise.all([
+    const [members, unread, latest, others] = await Promise.all([
       db.select({ channelId: channelMembers.channelId, total: count() }).from(channelMembers).where(inMyChannels(channelMembers.channelId)).groupBy(channelMembers.channelId),
       // Messages sent before someone joined are history, not unread.
       db.select({ channelId: messages.channelId, total: count() }).from(messages).innerJoin(channelMembers, and(eq(channelMembers.channelId, messages.channelId), eq(channelMembers.userId, user.id), gte(messages.createdAt, channelMembers.joinedAt))).leftJoin(messageReads, and(eq(messageReads.messageId, messages.id), eq(messageReads.userId, user.id))).where(and(inMyChannels(messages.channelId), ne(messages.senderId, user.id), isNull(messageReads.messageId))).groupBy(messages.channelId),
-      db.selectDistinctOn([messages.channelId], { channelId: messages.channelId, body: messages.body, createdAt: messages.createdAt, senderId: messages.senderId, senderName: users.name }).from(messages).innerJoin(users, eq(users.id, messages.senderId)).where(inMyChannels(messages.channelId)).orderBy(messages.channelId, desc(messages.createdAt))
+      db.selectDistinctOn([messages.channelId], { channelId: messages.channelId, body: messages.body, createdAt: messages.createdAt, senderId: messages.senderId, senderName: users.name }).from(messages).innerJoin(users, eq(users.id, messages.senderId)).where(inMyChannels(messages.channelId)).orderBy(messages.channelId, desc(messages.createdAt)),
+      db.select({ channelId: channelMembers.channelId, name: users.name, active: users.active }).from(channelMembers).innerJoin(communicationChannels, eq(communicationChannels.id, channelMembers.channelId)).innerJoin(users, eq(users.id, channelMembers.userId)).where(and(inMyChannels(channelMembers.channelId), eq(communicationChannels.channelType, 'direct'), ne(users.id, user.id)))
     ]);
     const activity = (item) => new Date(item.lastMessage?.createdAt || item.channel.createdAt);
-    return jsonOk(joined.map((item) => ({
+    // A one-to-one conversation is named after the other person.
+    return jsonOk(joined.map((item) => ({ ...item, other: others.find((row) => row.channelId === item.channel.id) })).map(({ other, ...item }) => ({
       ...item,
+      ...(other && { channel: { ...item.channel, name: other.name }, ended: !other.active }),
       members: members.find((row) => row.channelId === item.channel.id).total,
       unread: unread.find((row) => row.channelId === item.channel.id)?.total || 0,
       lastMessage: latest.find((row) => row.channelId === item.channel.id) || null

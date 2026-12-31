@@ -16,7 +16,7 @@ export default function NotificationsPage() {
     <FormError error={error} />
     <section className="panel overflow-hidden" aria-label="Notifications">
       <div className="border-b border-line p-2"><Tabs label="Show" value={view} onChange={setView} options={[['all', 'All', notifications.data?.items.length], ['unread', 'Unread', unread]]} /></div>
-      <Loaded request={notifications}>{({ items }) => { const visible = view === 'all' ? items : items.filter((item) => !item.readAt); return visible.length ? <div className="rows">{visible.map((item) => <NotificationRow item={item} key={item.id} onRead={notifications.read} />)}</div> : <EmptyState icon={Bell} title={view === 'all' ? 'No notifications yet' : 'You are up to date'}>Announcements, shift swaps and channel invitations appear here.</EmptyState>; }}</Loaded>
+      <Loaded request={notifications}>{({ items }) => { const visible = view === 'all' ? items : items.filter((item) => !item.readAt); return visible.length ? <div className="rows">{visible.map((item) => <NotificationRow item={item} key={item.id} onRead={notifications.read} />)}</div> : <EmptyState icon={Bell} title={view === 'all' ? 'No notifications yet' : 'You are up to date'}>Announcements, tasks, shift swaps and invitations appear here.</EmptyState>; }}</Loaded>
     </section>
   </>;
 }

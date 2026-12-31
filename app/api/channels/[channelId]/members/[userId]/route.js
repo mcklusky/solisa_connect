@@ -12,6 +12,7 @@ export async function DELETE(request, { params }) {
     const membership = await requireChannelMember(channelId, user.id);
     const leaving = userId === user.id;
     if (!leaving && membership.role !== 'admin') throw httpError(403, 'Only a channel administrator can remove people');
+    if (membership.channelType === 'direct') throw httpError(409, 'You cannot leave a conversation between two people');
     const inChannel = eq(channelMembers.channelId, channelId);
     if (leaving && membership.role === 'admin') {
       const [otherAdmin] = await db.select().from(channelMembers).where(and(inChannel, eq(channelMembers.role, 'admin'), ne(channelMembers.userId, user.id))).limit(1);

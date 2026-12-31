@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, MessagesSquare, SendHorizontal, Users } from 'lucide-react';
 import { apiRequest } from './api-request';
-import ChannelMembers from './channel-members';
 import { dayKey, people, relativeDay, time } from './format';
+import Members from './members';
 import { Avatar, Button, EmptyState, FormError, Loaded } from './ui';
 import { patch, useAccount, useAction, useApi, useNow } from './use-api';
 
@@ -70,7 +70,7 @@ function Composer({ channel, onSent }) {
 }
 
 export default function Conversation({ item, onBack }) {
-  const { channel, membership, members, unread } = item;
+  const { channel, membership, members, unread, ended } = item; const direct = channel.channelType === 'direct';
   const path = `/api/channels/${channel.id}/messages`;
   const account = useAccount(); const now = useNow(); const messages = useApi(path); const [showMembers, setShowMembers] = useState(false);
   function add(message) {
@@ -86,13 +86,13 @@ export default function Conversation({ item, onBack }) {
 
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={channel.name}>
     <header className="flex min-h-16 items-center gap-2 border-b border-line px-3 sm:px-5">
-      <button className="btn btn-icon -ml-1 md:hidden" type="button" aria-label="All channels" onClick={onBack}><ArrowLeft aria-hidden="true" /></button>
+      <button className="btn btn-icon -ml-1 md:hidden" type="button" aria-label="All conversations" onClick={onBack}><ArrowLeft aria-hidden="true" /></button>
       <div className="min-w-0 flex-1"><h2 className="truncate">{channel.name}</h2><p className="flex items-center gap-1.5 truncate text-[0.8125rem] text-faint">{live ? <><span className="size-2 flex-none rounded-full bg-ok" aria-hidden="true" />Live{online > 0 && `, ${online} online now`}</> : 'Updates every 15 seconds'}</p></div>
-      <Button variant="secondary" size="sm" icon={Users} onClick={() => setShowMembers(true)} aria-label={`${people(members)} in this channel`}>{members}</Button>
+      {!direct && <Button variant="secondary" size="sm" icon={Users} onClick={() => setShowMembers(true)} aria-label={`${people(members)} in this channel`}>{members}</Button>}
     </header>
     {/* Reversed so the newest message stays in view without scripted scrolling. */}
-    <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain px-2 py-3 sm:px-4" tabIndex={0} role="log" aria-label={`Messages in ${channel.name}`}><div>{now && <Loaded request={messages} rows={5} empty={<EmptyState icon={MessagesSquare} title="No messages yet">{members === 1 ? 'Only you are here so far. Add people, then say what this channel is for.' : 'Send the first message.'}</EmptyState>}>{(items) => <Messages items={items} account={account} now={now} />}</Loaded>}</div></div>
-    <Composer channel={channel} onSent={add} key={channel.id} />
-    <ChannelMembers channel={channel} membership={membership} open={showMembers} onClose={() => setShowMembers(false)} />
+    <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain px-2 py-3 sm:px-4" tabIndex={0} role="log" aria-label={direct ? `Messages with ${channel.name}` : `Messages in ${channel.name}`}><div>{now && <Loaded request={messages} rows={5} empty={<EmptyState icon={MessagesSquare} title="No messages yet">{members === 1 ? 'Only you are here so far. Add people, then say what this channel is for.' : 'Send the first message.'}</EmptyState>}>{(items) => <Messages items={items} account={account} now={now} />}</Loaded>}</div></div>
+    {ended ? <p className="border-t border-line px-5 py-4 text-center text-sm text-soft">{channel.name} no longer has an account, so they cannot read new messages.</p> : <Composer channel={channel} onSent={add} key={channel.id} />}
+    <Members kind="channel" group={channel} admin={membership.role === 'admin'} open={showMembers} onClose={() => setShowMembers(false)} />
   </section>;
 }

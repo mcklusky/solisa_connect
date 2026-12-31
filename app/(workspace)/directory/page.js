@@ -3,6 +3,7 @@
 import { Suspense, useDeferredValue, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Users } from 'lucide-react';
+import { MessageButton } from '../../../src/components/colleague';
 import { DataTable } from '../../../src/components/data-table';
 import { date, people, sentence } from '../../../src/components/format';
 import { Avatar, Badge, EmptyState, Field, ListSkeleton, Loaded, PageHeader } from '../../../src/components/ui';
@@ -13,7 +14,8 @@ const COLUMNS = [
   { label: 'Job title', render: (person) => person.jobTitle },
   { label: 'Department', render: (person) => person.department },
   { label: 'Employee ID', minor: true, render: (person) => <span className="tabular-nums">{person.employeeNumber}</span> },
-  { label: 'Joined', minor: true, render: (person) => person.joinedAt && date(person.joinedAt) }
+  { label: 'Joined', minor: true, render: (person) => person.joinedAt && date(person.joinedAt) },
+  { label: 'Message', actions: true, render: (person) => <MessageButton person={person} /> }
 ];
 
 function Directory() {

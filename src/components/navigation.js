@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Building2, CalendarDays, ClipboardList, ClipboardPen, Clock, FileText, Laptop, LifeBuoy, ListChecks, MapPin, Megaphone, MessagesSquare, ScrollText, Send, Settings2, ShieldCheck, Sun, UserCog, Users } from 'lucide-react';
+import { ArrowLeftRight, Building2, CalendarDays, ClipboardList, ClipboardPen, Clock, FileText, Laptop, LifeBuoy, ListChecks, MapPin, Megaphone, MessagesSquare, ScrollText, Send, Settings2, ShieldCheck, SquareKanban, Sun, UserCog, Users } from 'lucide-react';
 
 // "needs" hides what someone cannot use. The server enforces the same permission on every request.
 export const NAVIGATION = [
@@ -11,6 +11,7 @@ export const NAVIGATION = [
     { href: '/attendance', label: 'Attendance', icon: Clock, needs: 'attendance.read' },
     { href: '/swaps', label: 'Shift swaps', icon: ArrowLeftRight },
     { href: '/tasks', label: 'Tasks', icon: ListChecks },
+    { href: '/projects', label: 'Projects', icon: SquareKanban },
     { href: '/leave', label: 'Leave', icon: CalendarDays },
     { href: '/reports', label: 'Reports', icon: ClipboardList }
   ] },

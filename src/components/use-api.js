@@ -33,6 +33,11 @@ export function useApi(path) {
   return { ...state, reload: () => reload(path), update: (change) => patch(path, change) };
 }
 
+// For screens that other people change too: loads again on a timer while the tab is visible.
+export function useRefresh(path, milliseconds) {
+  useEffect(() => { const timer = setInterval(() => { if (document.visibilityState === 'visible') reload(path); }, milliseconds); return () => clearInterval(timer); }, [path, milliseconds]);
+}
+
 export const ACCOUNT = '/api/employees/me';
 // The workspace shell loads the account; everything inside it only reads it.
 export const useAccount = () => useApiState(ACCOUNT).data;

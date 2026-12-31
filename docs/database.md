@@ -4,12 +4,14 @@ PostgreSQL is the source of truth. Drizzle schema files live in `src/db/schema`.
 
 ## Core tables
 
-`users`, `login_attempts`, `employees`, `departments`, `roles`, `permissions`, `employee_roles`, `shifts`, `attendance`, `attendance_events`, `office_networks`, `shift_swaps`, `communication_channels`, `channel_members`, `messages`, `message_attachments`, `message_reactions`, `announcements`, `announcement_acknowledgements`, `projects`, `tasks`, `task_comments`, `onboarding`, `onboarding_tasks`, `employee_documents`, `report_templates`, `department_reports`, `report_approvals`, `knowledge_base`, `leave_requests`, `holidays`, `helpdesk_tickets`, `assets`, `notifications`, and `audit_logs`.
+`users`, `login_attempts`, `employees`, `departments`, `roles`, `permissions`, `employee_roles`, `shifts`, `attendance`, `attendance_events`, `office_networks`, `shift_swaps`, `communication_channels`, `channel_members`, `messages`, `message_attachments`, `message_reactions`, `announcements`, `announcement_acknowledgements`, `projects`, `project_members`, `tasks`, `task_comments`, `onboarding`, `onboarding_tasks`, `employee_documents`, `report_templates`, `department_reports`, `report_approvals`, `knowledge_base`, `leave_requests`, `holidays`, `helpdesk_tickets`, `assets`, `notifications`, and `audit_logs`.
 
 ## Rules
 
 - Passwords are managed by Auth.js; never store plaintext passwords.
 - Messages remain durable in PostgreSQL; channel membership has effective access dates so authorized new members can search permitted history.
+- A conversation between two people is a channel of type `direct`. Its unique `direct_key` holds both user ids, so a pair can only have one.
+- Every read of a task goes through `findTasks` in `src/server/tasks.js`, which limits project tasks to the project's members and other tasks to their owner.
 - Files are private S3 objects referenced by metadata rows and served through short-lived authorized URLs.
 - Report templates are versioned JSON schemas; submissions store the template version used, preventing historical reports from changing when templates evolve.
 - Patient-identifiable data is out of scope for this workforce platform.

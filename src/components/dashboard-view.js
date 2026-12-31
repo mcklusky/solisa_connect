@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { CalendarDays, Check, Circle, ClipboardList, LifeBuoy, ListChecks, Megaphone, MessagesSquare, Plus, TriangleAlert, Upload } from 'lucide-react';
+import { CalendarDays, Check, Circle, ClipboardList, LifeBuoy, ListChecks, Megaphone, MessagesSquare, Plus, TriangleAlert, Upload, Users } from 'lucide-react';
 import { Acknowledge } from './announcements';
 import { auditAction, auditDetail } from './audit';
 import { dateRange, daysBetween, inSentence, longDate, minutesOfDay, plural, relativeDay, time, when } from './format';
 import { ShiftStatus } from './shift';
 import { byDue, dueState, TaskRow } from './tasks';
-import { Button, EmptyState, Loaded, PageHeader, Panel } from './ui';
+import { Avatar, Button, EmptyState, Loaded, PageHeader, Panel } from './ui';
 
 const greeting = (now) => { const hour = minutesOfDay(now) / 60; return hour < 4 || hour >= 17 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'; };
 const firstName = (name) => name.replace(/^(Dr|Mr|Mrs|Ms|Prof)\.?\s/i, '').split(' ')[0];
@@ -39,9 +39,13 @@ function FirstSteps({ account, attendance, announcements, channels, now }) {
   return <Panel title="Your first steps" action={<span className="text-sm text-soft">{done} of {steps.length} done</span>}><ul className="grid gap-1 p-3 sm:grid-cols-2">{steps.map(([complete, label, href]) => <li key={label}>{complete ? <span className="flex items-center gap-2.5 px-2 py-2 text-faint"><Check className="size-4.5 flex-none text-ok" aria-hidden="true" />{label}<span className="sr-only">, done</span></span> : <Link className="flex items-center gap-2.5 rounded-lg px-2 py-2 font-semibold hover:bg-sunken" href={href}><Circle className="size-4.5 flex-none text-line-strong" aria-hidden="true" />{label}</Link>}</li>)}</ul></Panel>;
 }
 
+// A conversation someone opened but never wrote in is not worth showing to the other person.
+export const isStarted = ({ channel, lastMessage }) => channel.channelType !== 'direct' || Boolean(lastMessage);
+
 export function ChannelRow({ item, now, href, active }) {
   const { channel, lastMessage, unread } = item;
   return <Link className={`flex items-start gap-3 px-4 py-3 transition-colors sm:px-5 ${active ? 'bg-tint' : 'hover:bg-sunken'}`} href={href} aria-current={active ? 'true' : undefined}>
+    {channel.channelType === 'direct' ? <Avatar name={channel.name} /> : <span className="grid size-9 flex-none place-items-center rounded-lg bg-sunken text-soft"><Users className="size-4.5" aria-hidden="true" /></span>}
     <span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-3"><span className={`truncate ${unread ? 'font-bold' : 'font-semibold'}`}>{channel.name}</span>{lastMessage && <span className="flex-none text-[0.8125rem] text-faint">{when(lastMessage.createdAt, now).replace(/,.*/, '')}</span>}</span>
       <span className="flex items-center justify-between gap-3"><span className={`truncate text-sm ${unread ? 'text-ink' : 'text-soft'}`}>{lastMessage ? `${firstName(lastMessage.senderName)}: ${lastMessage.body}` : 'No messages yet'}</span>{unread > 0 && <span className="count flex-none">{unread}<span className="sr-only"> unread</span></span>}</span></span>
   </Link>;
@@ -74,7 +78,7 @@ export default function DashboardView({ now, account, attendance, tasks, announc
         </div>
         <div className="grid gap-5">
           <Panel title="Messages" action={<Link className="link text-sm" href="/messages">All messages</Link>}>
-            <Loaded request={channels} rows={3} empty={<EmptyState icon={MessagesSquare} title="No conversations yet" action={<Button href="/messages?new=1" variant="secondary" size="sm" icon={Plus}>Start a channel</Button>} />}>{(items) => <div className="rows">{items.slice(0, 4).map((item) => <ChannelRow item={item} now={now} href={`/messages?channel=${item.channel.id}`} key={item.channel.id} />)}</div>}</Loaded>
+            <Loaded request={{ ...channels, data: channels.data?.filter(isStarted) }} rows={3} empty={<EmptyState icon={MessagesSquare} title="No conversations yet" action={<Button href="/messages?new=1" variant="secondary" size="sm" icon={Plus}>Start a channel</Button>} />}>{(items) => <div className="rows">{items.slice(0, 4).map((item) => <ChannelRow item={item} now={now} href={`/messages?channel=${item.channel.id}`} key={item.channel.id} />)}</div>}</Loaded>
           </Panel>
           {upcoming.length > 0 && <Panel title="Coming up"><ul className="rows">{upcoming.map((item) => <li key={item.key}><Link className="flex gap-3 px-4 py-3 hover:bg-sunken sm:px-5" href={item.href}><item.icon className="mt-0.5 size-4.5 flex-none text-faint" aria-hidden="true" /><span className="min-w-0"><span className="block font-semibold">{item.title}</span><span className="block text-sm text-soft">{item.detail}</span></span></Link></li>)}</ul></Panel>}
           <Panel title="Shortcuts"><ul className="p-2">{SHORTCUTS.map(([href, label, Icon]) => <li key={href}><Link className="flex min-h-10 items-center gap-3 rounded-lg px-3 font-semibold text-primary hover:bg-tint max-md:min-h-11" href={href}><Icon className="size-4.5" aria-hidden="true" />{label}</Link></li>)}</ul></Panel>

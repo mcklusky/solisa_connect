@@ -4,7 +4,7 @@ import { hasPermission, requirePermission } from '../src/server/auth/authorizati
 import { isAuthorizedOfficeIp, requireOffice } from '../src/server/integrations/office-network';
 import { uploadRequestSchema } from '../src/server/validation/uploads';
 import { createLeaveRequestSchema } from '../src/server/validation/leave';
-import { updateTaskSchema } from '../src/server/validation/task-update';
+import { updateTaskSchema } from '../src/server/validation/tasks';
 import { attendanceMutationSchema } from '../src/server/validation/attendance';
 import { createOfficeNetworkSchema } from '../src/server/validation/office-networks';
 import { config } from '../proxy';
