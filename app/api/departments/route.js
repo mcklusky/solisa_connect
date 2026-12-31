@@ -1,5 +1,5 @@
-import { desc } from 'drizzle-orm';
-import { departments } from '../../../src/db/schema';
+import { asc, eq, getTableColumns, sql } from 'drizzle-orm';
+import { departments, employees } from '../../../src/db/schema';
 import { db } from '../../../src/db/client';
 import { jsonError, jsonOk } from '../../../src/server/http';
 import { createDepartmentSchema } from '../../../src/server/validation/departments';
@@ -9,7 +9,7 @@ export async function GET() {
   try {
     await requireAuthenticatedPermission('departments.read');
     if (!db) { const error = new Error('Database is not configured'); error.status = 503; throw error; }
-    return jsonOk(await db.select().from(departments).orderBy(desc(departments.name)));
+    return jsonOk(await db.select({ ...getTableColumns(departments), employees: db.$count(employees, eq(employees.departmentId, sql`departments.id`)) }).from(departments).orderBy(asc(departments.name)));
   } catch (error) { return jsonError(error); }
 }
 
