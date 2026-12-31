@@ -61,9 +61,9 @@ export async function ok(target, options) {
   expect(status, `${target}: ${body.error?.message}`).toBe(200);
   return body.data;
 }
-export async function signIn({ email, password }) {
+export async function signIn({ email, password }, headers = {}) {
   const { authOptions } = await import('../src/auth');
-  const user = await authOptions.providers[0].options.authorize({ email, password });
+  const user = await authOptions.providers[0].options.authorize({ email, password }, { headers });
   return user && { id: user.id, cookie: await encode({ token: { sub: user.id, name: user.name, email: user.email }, secret: process.env.NEXTAUTH_SECRET }) };
 }
 export const row = async (query, params) => (await pg.query(query, params)).rows[0];

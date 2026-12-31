@@ -1,5 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { CalendarDays } from 'lucide-react';
+import { apiRequest } from '../../../src/components/api-request';
+import { CreateDialog, Form } from '../../../src/components/dialog';
+import { date, dateRange, sentence } from '../../../src/components/format';
+import { toast } from '../../../src/components/toast';
+import { Badge, EmptyState, Field, Loaded, PageHeader } from '../../../src/components/ui';
+import { useApi } from '../../../src/components/use-api';
 
-export default function LeavePage() { const [requests, setRequests] = useState([]); const [form, setForm] = useState({ leaveType: 'annual', startDate: '', endDate: '', reason: '' }); const [message, setMessage] = useState('Loading leave requests…'); useEffect(() => { fetch('/api/leave').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load leave requests'); setRequests(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []); async function submit(event) { event.preventDefault(); const response = await fetch('/api/leave', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form) }); const body = await response.json(); if (!response.ok) { setMessage(body.error?.message || 'Unable to submit leave request'); return; } setRequests((current) => [body.data, ...current]); setForm({ leaveType: 'annual', startDate: '', endDate: '', reason: '' }); setMessage('Leave request submitted.'); } return <main className="p-6 lg:p-10"><div className="mx-auto max-w-4xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">People operations</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Leave management</h1><p className="mt-2 text-slate-600">Submit and track your leave requests.</p><form className="mt-8 grid gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-2" onSubmit={submit}><select className="rounded-lg border border-slate-300 px-3 py-2" value={form.leaveType} onChange={(event) => setForm({ ...form, leaveType: event.target.value })}><option value="annual">Annual</option><option value="sick">Sick</option><option value="personal">Personal</option><option value="maternity">Maternity</option><option value="other">Other</option></select><input className="rounded-lg border border-slate-300 px-3 py-2" type="date" value={form.startDate} onChange={(event) => setForm({ ...form, startDate: event.target.value })} required /><input className="rounded-lg border border-slate-300 px-3 py-2" type="date" value={form.endDate} onChange={(event) => setForm({ ...form, endDate: event.target.value })} required /><textarea className="min-h-24 rounded-lg border border-slate-300 px-3 py-2 sm:col-span-2" placeholder="Reason" value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} required /><button className="rounded-lg bg-blue-800 px-4 py-2 font-semibold text-white sm:col-span-2" type="submit">Submit request</button></form>{message && <p className="mt-4 text-sm text-slate-600">{message}</p>}<div className="mt-6 space-y-3">{requests.map((request) => <article className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={request.id}><div><p className="font-semibold text-slate-900">{request.leaveType}</p><p className="mt-1 text-sm text-slate-500">{request.startDate} → {request.endDate}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{request.status}</span></article>)}</div></div></main>; }
+const TYPES = [['annual', 'Annual'], ['sick', 'Sick'], ['personal', 'Personal'], ['maternity', 'Maternity'], ['other', 'Other']];
+const TONES = { pending: 'warn', approved: 'ok', rejected: 'bad' };
+
+function LeaveForm({ onSubmit, onClose }) {
+  const [start, setStart] = useState(''); const [end, setEnd] = useState('');
+  return <Form submitLabel="Send request" onCancel={onClose} onSubmit={async (values) => { await onSubmit(values); onClose(); }}>
+    <Field label="Type of leave" as="select" name="leaveType" options={TYPES} required />
+    <div className="grid gap-4 sm:grid-cols-2"><Field label="First day" type="date" name="startDate" required value={start} onChange={(event) => { setStart(event.target.value); if (end && end < event.target.value) setEnd(event.target.value); }} /><Field label="Last day" type="date" name="endDate" min={start} required value={end} onChange={(event) => setEnd(event.target.value)} /></div>
+    {start && end >= start && <p className="text-sm font-semibold text-primary" role="status">{dateRange(start, end)}</p>}
+    <Field label="Reason" as="textarea" name="reason" minLength={3} maxLength={2000} required />
+  </Form>;
+}
+
+export default function LeavePage() {
+  const requests = useApi('/api/leave');
+  const submit = async (values) => { const record = await apiRequest('/api/leave', 'POST', values); requests.update((items) => [record, ...items]); toast('Leave request sent'); };
+  return <>
+    <PageHeader title="Leave" description="Your leave requests and where each one stands."><CreateDialog label="Request leave">{(close) => <LeaveForm onSubmit={submit} onClose={close} />}</CreateDialog></PageHeader>
+    <section className="panel" aria-label="Leave requests"><Loaded request={requests} empty={<EmptyState icon={CalendarDays} title="No leave requests">When you request time off, you can follow it here.</EmptyState>}>{(items) => <ul className="rows">{items.map((item) => <li className="flex items-start justify-between gap-4 px-4 py-4 sm:px-5" key={item.id}><div className="min-w-0"><p className="font-semibold">{sentence(item.leaveType)} leave</p><p className="text-sm">{dateRange(item.startDate, item.endDate)}</p><p className="mt-1 text-sm text-soft">{item.reason}</p><p className="mt-1 text-[0.8125rem] text-faint">Requested {date(item.createdAt)}</p></div><Badge tone={TONES[item.status]}>{sentence(item.status)}</Badge></li>)}</ul>}</Loaded></section>
+  </>;
+}

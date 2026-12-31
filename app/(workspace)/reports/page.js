@@ -1,5 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { ChevronDown, ClipboardList } from 'lucide-react';
+import { apiRequest } from '../../../src/components/api-request';
+import { CreateDialog, Form } from '../../../src/components/dialog';
+import { date, dayKey, inSentence, when } from '../../../src/components/format';
+import { toast } from '../../../src/components/toast';
+import { EmptyState, Field, ListSkeleton, Loaded, PageHeader } from '../../../src/components/ui';
+import { useApi, useNow } from '../../../src/components/use-api';
 
-export default function ReportsPage() { const [reports, setReports] = useState([]); const [message, setMessage] = useState('Loading reports…'); useEffect(() => { fetch('/api/reports').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load reports'); setReports(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []); return <main className="p-6 lg:p-10"><div className="mx-auto max-w-5xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">Operations</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Department reports</h1><p className="mt-2 text-slate-600">Submit and review reports using approved department templates.</p>{message && <p className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-slate-600">{message}</p>}<div className="mt-6 space-y-3">{reports.map((report) => <article className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={report.id}><div><p className="font-semibold text-slate-900">Report for {report.reportDate}</p><p className="mt-1 text-sm text-slate-500">Template: {report.templateId}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{report.status}</span></article>)}{!message && reports.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">No reports submitted yet.</p>}</div></div></main>; }
+// Templates made before fields existed have none, so they get one open question.
+const FREE_TEXT = [{ label: 'Report', type: 'textarea', required: true }];
+const fieldsOf = (template) => { const { fields } = JSON.parse(template.schemaJson); return fields?.length ? fields : FREE_TEXT; };
+const CONTROL = { textarea: { as: 'textarea' }, number: { type: 'number', step: 'any' }, text: {} };
+
+function ReportForm({ templates, onSubmit, onClose }) {
+  const [templateId, setTemplateId] = useState(templates[0].id); const fields = fieldsOf(templates.find((template) => template.id === templateId));
+  return <Form submitLabel="Submit report" onCancel={onClose} onSubmit={async (_, form) => { await onSubmit({ templateId, reportDate: form.get('reportDate'), data: Object.fromEntries(fields.map(({ label }, index) => [label, form.get(`field-${index}`)])) }); onClose(); }}>
+    <div className="grid gap-4 sm:grid-cols-[1fr_11rem]"><Field label="Report" as="select" options={templates.map((template) => [template.id, template.department ? `${template.name} (${template.department})` : template.name])} value={templateId} onChange={(event) => setTemplateId(event.target.value)} required /><Field label="For the day" type="date" name="reportDate" defaultValue={dayKey(new Date())} max={dayKey(new Date())} required /></div>
+    {fields.map((field, index) => <Field key={`${templateId}-${field.label}`} label={field.label} name={`field-${index}`} required={Boolean(field.required)} maxLength={field.type === 'number' ? undefined : 5000} {...CONTROL[field.type]} />)}
+  </Form>;
+}
+
+export default function ReportsPage() {
+  const reports = useApi('/api/reports'); const templates = useApi('/api/report-templates'); const now = useNow();
+  const submit = async (values) => { const report = await apiRequest('/api/reports', 'POST', values); reports.update((items) => [report, ...items]); toast('Report submitted'); };
+  return <>
+    <PageHeader title="Reports" description="Submit your department’s reports and look back at the ones you sent."><CreateDialog label="Submit a report">{(close) => <Loaded request={templates} rows={2} empty={<EmptyState icon={ClipboardList} title="No report templates yet">A manager needs to set up a report before anyone can submit it.</EmptyState>}>{(items) => <ReportForm templates={items} onSubmit={submit} onClose={close} />}</Loaded>}</CreateDialog></PageHeader>
+    <section className="panel" aria-label="Your reports">{now ? <Loaded request={reports} empty={<EmptyState icon={ClipboardList} title="No reports yet">Reports you submit are kept here.</EmptyState>}>{(items) => <div className="rows">{items.map((report) => <details className="group" key={report.id}><summary className="flex list-none items-center justify-between gap-4 px-4 py-4 hover:bg-sunken sm:px-5 [&::-webkit-details-marker]:hidden"><span><span className="block font-semibold">{report.templateName}</span><span className="block text-sm text-soft">For {date(report.reportDate)}. Submitted {inSentence(when(report.createdAt, now))}</span></span><ChevronDown className="size-4 flex-none text-faint transition-transform group-open:rotate-180" aria-hidden="true" /></summary><dl className="grid gap-3 px-4 pb-5 sm:px-5">{Object.entries(JSON.parse(report.dataJson)).map(([label, value]) => <div key={label}><dt className="text-sm text-faint">{label}</dt><dd className="max-w-[70ch] whitespace-pre-wrap">{String(value ?? '') || 'Not filled in'}</dd></div>)}</dl></details>)}</div>}</Loaded> : <ListSkeleton />}</section>
+  </>;
+}

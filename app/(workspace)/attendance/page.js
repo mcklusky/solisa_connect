@@ -1,5 +1,33 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Clock } from 'lucide-react';
+import DayBand, { shiftLabel } from '../../../src/components/day-band';
+import { duration, longDate, shortDate, time } from '../../../src/components/format';
+import { isOpen, minutesFrom, ShiftStatus, useAttendance } from '../../../src/components/shift';
+import { Badge, EmptyState, ListSkeleton, Loaded, PageHeader, Panel } from '../../../src/components/ui';
+import { useAccount, useNow } from '../../../src/components/use-api';
 
-export default function AttendancePage() { const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false); const [history, setHistory] = useState([]); const loadHistory = () => fetch('/api/attendance/history').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load history'); setHistory(body.data); }).catch((error) => setMessage(error.message)); useEffect(() => { loadHistory(); }, []); async function mutate(action) { setBusy(true); setMessage('Verifying office network…'); try { const response = await fetch(`/api/attendance/${action}`, { method: 'POST' }); const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Attendance action failed'); setMessage(`${action === 'check-in' ? 'Checked in' : 'Checked out'} successfully.`); loadHistory(); } catch (error) { setMessage(error.message); } finally { setBusy(false); } } return <main className="p-6 lg:p-10"><div className="mx-auto max-w-3xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">Attendance</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Today’s attendance</h1><p className="mt-2 text-slate-600">Check in and out from an authorized Solis Hospital office network.</p><section className="mt-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"><div className="flex flex-col gap-3 sm:flex-row"><button className="rounded-lg bg-blue-800 px-5 py-3 font-semibold text-white disabled:opacity-60" disabled={busy} onClick={() => mutate('check-in')}>Check in</button><button className="rounded-lg border border-slate-300 px-5 py-3 font-semibold text-slate-700 disabled:opacity-60" disabled={busy} onClick={() => mutate('check-out')}>Check out</button></div>{message && <p className="mt-5 rounded-lg bg-slate-50 p-4 text-sm text-slate-700">{message}</p>}<p className="mt-5 text-xs text-slate-500">Attendance is not queued or recorded while offline. The server must verify the office network for every write.</p></section><section className="mt-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"><h2 className="font-semibold text-slate-900">Recent history</h2><div className="mt-4 divide-y divide-slate-100">{history.map((record) => <div className="flex items-center justify-between py-3 text-sm" key={record.id}><span className="font-medium text-slate-800">{record.workDate}</span><span className="text-slate-600">{record.checkInAt ? new Date(record.checkInAt).toLocaleTimeString() : '—'} – {record.checkOutAt ? new Date(record.checkOutAt).toLocaleTimeString() : '—'}</span></div>)}{history.length === 0 && <p className="py-3 text-sm text-slate-500">No attendance records yet.</p>}</div></section></div></main>; }
+function Shift({ record, now }) {
+  const open = isOpen(record, now); const start = minutesFrom(record.workDate, record.checkInAt); const end = record.checkOutAt || open ? minutesFrom(record.workDate, record.checkOutAt || now) : start;
+  const missing = !record.checkOutAt && !open;
+  return <li className="grid grid-cols-[1fr_auto] items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6 md:grid-cols-[7.5rem_minmax(0,1fr)_8rem_6.5rem]">
+    <span className="font-semibold">{shortDate(record.checkInAt)}</span>
+    <div className="max-md:order-last max-md:col-span-2"><DayBand compact hours={36} bars={[{ start, end, open, label: shiftLabel(record) }]} summary={missing ? `Checked in at ${time(record.checkInAt)}, no check-out` : `Shift from ${shiftLabel(record)}`} /></div>
+    <span className="text-soft tabular-nums max-md:col-start-1">{time(record.checkInAt)} to {record.checkOutAt ? time(record.checkOutAt) : open ? 'now' : 'unknown'}</span>
+    <span className="text-right tabular-nums max-md:col-start-2">{missing ? <Badge tone="warn">No check-out</Badge> : open ? <Badge tone="ok">On shift</Badge> : duration(new Date(record.checkOutAt) - new Date(record.checkInAt))}</span>
+  </li>;
+}
+
+export default function AttendancePage() {
+  const now = useNow(); const account = useAccount(); const attendance = useAttendance(true);
+  return <>
+    <PageHeader title="Attendance" description="Check in and out from the hospital network. Each action needs a live connection, so nothing is recorded while you are offline." />
+    <div className="grid gap-5">
+      {now ? <section className="panel px-4 py-5 sm:px-6" aria-label="Today"><p className="mb-4 text-sm font-semibold text-soft">{longDate(now)}</p><ShiftStatus attendance={attendance} now={now} canRecord={account?.permissions.includes('attendance.write')} /></section> : <span className="skeleton h-52" />}
+      <Panel title="Recent shifts">{now ? <Loaded request={attendance} empty={<EmptyState icon={Clock} title="No shifts yet">Your check-ins and check-outs will be listed here.</EmptyState>}>{(records) => <>
+        <div className="hidden grid-cols-[7.5rem_minmax(0,1fr)_8rem_6.5rem] gap-x-5 border-b border-line bg-sunken px-6 py-2 text-[0.8125rem] font-semibold text-soft md:grid" aria-hidden="true"><span>Started</span><span className="flex justify-between tabular-nums">{['00:00', '06:00', '12:00', '18:00', '00:00', '06:00', '12:00'].map((label, index) => <span className={index % 2 ? 'max-lg:hidden' : undefined} key={index}>{label}</span>)}</span><span>Times</span><span className="text-right">Length</span></div>
+        <ul className="rows">{records.filter((record) => record.checkInAt).map((record) => <Shift record={record} now={now} key={record.id} />)}</ul>
+      </>}</Loaded> : <ListSkeleton />}</Panel>
+    </div>
+  </>;
+}

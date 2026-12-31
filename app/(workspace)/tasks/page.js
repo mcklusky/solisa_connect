@@ -1,5 +1,33 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { ListChecks } from 'lucide-react';
+import { CreateDialog, Dialog } from '../../../src/components/dialog';
+import { byDue, dueState, TaskDetails, TaskForm, TaskRow, useTasks } from '../../../src/components/tasks';
+import { EmptyState, ListSkeleton, Loaded, PageHeader, Tabs } from '../../../src/components/ui';
+import { useNow } from '../../../src/components/use-api';
 
-export default function TasksPage() { const [tasks, setTasks] = useState([]); const [title, setTitle] = useState(''); const [message, setMessage] = useState('Loading tasks…'); useEffect(() => { fetch('/api/tasks').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load tasks'); setTasks(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []); async function create(event) { event.preventDefault(); const response = await fetch('/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title }) }); const body = await response.json(); if (!response.ok) { setMessage(body.error?.message || 'Unable to create task'); return; } setTasks((current) => [body.data, ...current]); setTitle(''); setMessage(''); } async function update(task, status) { const response = await fetch(`/api/tasks/${task.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status }) }); const body = await response.json(); if (response.ok) setTasks((current) => current.map((item) => item.id === task.id ? body.data : item)); else setMessage(body.error?.message || 'Unable to update task'); } return <main className="p-6 lg:p-10"><div className="mx-auto max-w-5xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">Operations</p><h1 className="mt-2 text-3xl font-bold text-slate-900">My tasks</h1><p className="mt-2 text-slate-600">Track work assigned to you.</p><form className="mt-8 flex gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" onSubmit={create}><input className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Add a task" required /><button className="rounded-lg bg-blue-800 px-4 py-2 font-semibold text-white" type="submit">Create task</button></form>{message && <p className="mt-4 text-sm text-slate-600">{message}</p>}<div className="mt-6 space-y-3">{tasks.map((task) => <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" key={task.id}><div className="flex items-center justify-between gap-3"><h2 className="font-semibold text-slate-900">{task.title}</h2><select className="rounded-md border border-slate-300 px-2 py-1 text-xs" value={task.status} onChange={(event) => update(task, event.target.value)}><option value="todo">To do</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div><p className="mt-2 text-sm text-slate-500">Priority: {task.priority}</p></article>)}{!message && tasks.length === 0 && <p className="text-slate-500">No tasks assigned.</p>}</div></div></main>; }
+const VIEWS = { open: (task) => task.status !== 'done', blocked: (task) => task.status === 'blocked', done: (task) => task.status === 'done' };
+const GROUPS = [['Overdue', ['overdue']], ['Today', ['today']], ['Later', ['soon', 'later']], ['No date', ['none']]];
+const EMPTY = { open: ['Nothing to do', 'Add a task to keep track of something you need to finish.'], blocked: ['Nothing is blocked', 'Set a task to Blocked when you are waiting on someone.'], done: ['Nothing finished yet', 'Completed tasks move here.'] };
+
+export default function TasksPage() {
+  const tasks = useTasks(); const now = useNow();
+  const [view, setView] = useState('open'); const [openId, setOpenId] = useState(null);
+  const selected = tasks.data?.find((task) => task.id === openId);
+  const total = (key) => tasks.data?.filter(VIEWS[key]).length;
+  const row = (task) => <TaskRow task={task} now={now} key={task.id} onChange={tasks.change} onOpen={({ id }) => setOpenId(id)} />;
+  return <>
+    <PageHeader title="Tasks" description="Your own list of work. Only you can see it."><CreateDialog label="New task">{(close) => <TaskForm onCreate={tasks.create} onClose={close} />}</CreateDialog></PageHeader>
+    <section className="panel" aria-label="Tasks">
+      <div className="border-b border-line p-2"><Tabs label="Show" value={view} onChange={setView} options={[['open', 'Open', total('open')], ['blocked', 'Blocked', total('blocked')], ['done', 'Done', total('done')]]} /></div>
+      {now ? <Loaded request={tasks}>{(items) => {
+        const visible = items.filter(VIEWS[view]).sort(byDue(now));
+        if (!visible.length) return <EmptyState icon={ListChecks} title={EMPTY[view][0]}>{EMPTY[view][1]}</EmptyState>;
+        if (view !== 'open') return <div className="rows">{visible.map(row)}</div>;
+        return GROUPS.map(([title, states]) => [title, visible.filter((task) => states.includes(dueState(task, now)))]).filter(([, group]) => group.length).map(([title, group]) => <section key={title}><h2 className="border-b border-line bg-sunken px-4 py-2 text-[0.8125rem] text-soft not-first:border-t sm:px-5">{title}</h2><div className="rows">{group.map(row)}</div></section>);
+      }}</Loaded> : <ListSkeleton />}
+    </section>
+    <Dialog drawer open={Boolean(selected)} onClose={() => setOpenId(null)} title={selected?.title || ''}>{selected && <TaskDetails task={selected} onChange={tasks.change} />}</Dialog>
+  </>;
+}

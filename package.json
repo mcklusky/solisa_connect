@@ -2,6 +2,6 @@
   "name": "solis-connect",
   "private": true,
   "scripts": { "dev": "next dev", "build": "next build", "start": "next start", "lint": "eslint .", "test": "vitest run", "check": "npm run lint && npm test && npm run build", "env:check": "node scripts/check-env.mjs", "db:generate": "drizzle-kit generate", "db:migrate": "drizzle-kit migrate", "db:seed": "node src/db/seed.mjs" },
-  "dependencies": { "ably": "latest", "@aws-sdk/client-s3": "latest", "@aws-sdk/s3-request-presigner": "latest", "@neondatabase/serverless": "latest", "@radix-ui/react-slot": "latest", "bcryptjs": "latest", "drizzle-orm": "latest", "dotenv": "latest", "next": "latest", "next-auth": "latest", "react": "latest", "react-dom": "latest", "zod": "latest", "clsx": "latest" },
+  "dependencies": { "ably": "latest", "@aws-sdk/client-s3": "latest", "@aws-sdk/s3-request-presigner": "latest", "@neondatabase/serverless": "latest", "@radix-ui/react-slot": "latest", "bcryptjs": "latest", "drizzle-orm": "latest", "dotenv": "latest", "next": "latest", "next-auth": "latest", "react": "latest", "react-dom": "latest", "zod": "latest", "clsx": "latest", "lucide-react": "^1.98.0" },
   "devDependencies": { "@electric-sql/pglite": "^0.6.4", "@tailwindcss/postcss": "latest", "drizzle-kit": "latest", "eslint": "latest", "eslint-config-next": "latest", "postcss": "latest", "tailwindcss": "latest", "vitest": "latest" }
 }

@@ -1,12 +1,31 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useDeferredValue, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Users } from 'lucide-react';
+import { DataTable } from '../../../src/components/data-table';
+import { date, people, sentence } from '../../../src/components/format';
+import { Avatar, Badge, EmptyState, Field, ListSkeleton, Loaded, PageHeader } from '../../../src/components/ui';
+import { useApi } from '../../../src/components/use-api';
 
-export default function DirectoryPage() {
-  const [employees, setEmployees] = useState([]);
-  const [query, setQuery] = useState('');
-  const [message, setMessage] = useState('Loading employee directory…');
-  useEffect(() => { fetch('/api/employees').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load employees'); setEmployees(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []);
-  const visible = employees.filter((employee) => `${employee.name} ${employee.email} ${employee.department || ''} ${employee.employeeNumber} ${employee.jobTitle} ${employee.employmentStatus}`.toLowerCase().includes(query.toLowerCase()));
-  return <main className="p-6 lg:p-10"><div className="mx-auto max-w-7xl"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">People</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Employee directory</h1><p className="mt-2 text-slate-600">Find colleagues and view approved workplace information.</p></div><input className="rounded-lg border border-slate-300 bg-white px-3 py-2" aria-label="Search employees" placeholder="Search employees" value={query} onChange={(event) => setQuery(event.target.value)} /></div>{message && <p className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-slate-600">{message}</p>}<div className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">Name</th><th className="px-5 py-3">Employee ID</th><th className="px-5 py-3">Position</th><th className="px-5 py-3">Department</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Joined</th></tr></thead><tbody className="divide-y divide-slate-100">{visible.map((employee) => <tr className="text-slate-700" key={employee.id}><td className="px-5 py-4"><p className="font-medium text-slate-900">{employee.name}</p><p className="mt-1 text-xs text-slate-500">{employee.email}</p></td><td className="px-5 py-4">{employee.employeeNumber}</td><td className="px-5 py-4">{employee.jobTitle}</td><td className="px-5 py-4">{employee.department || '—'}</td><td className="px-5 py-4"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">{employee.employmentStatus}</span></td><td className="px-5 py-4">{employee.joinedAt ? new Date(employee.joinedAt).toLocaleDateString() : '—'}</td></tr>)}{!message && visible.length === 0 && <tr><td className="px-5 py-8 text-center text-slate-500" colSpan="6">No employees found.</td></tr>}</tbody></table></div></div></div></main>;
+const COLUMNS = [
+  { label: 'Name', lead: true, render: (person) => <span className="flex items-center gap-3"><Avatar name={person.name} /><span className="min-w-0"><span className="flex flex-wrap items-center gap-x-2 font-semibold text-ink">{person.name}{person.employmentStatus !== 'active' && <Badge>{sentence(person.employmentStatus)}</Badge>}</span><a className="link text-sm font-normal" href={`mailto:${person.email}`}>{person.email}</a></span></span> },
+  { label: 'Job title', render: (person) => person.jobTitle },
+  { label: 'Department', render: (person) => person.department },
+  { label: 'Employee ID', minor: true, render: (person) => <span className="tabular-nums">{person.employeeNumber}</span> },
+  { label: 'Joined', minor: true, render: (person) => person.joinedAt && date(person.joinedAt) }
+];
+
+function Directory() {
+  const staff = useApi('/api/employees'); const params = useSearchParams();
+  const [query, setQuery] = useState(params.get('q') || ''); const [department, setDepartment] = useState(params.get('department') || '');
+  const text = useDeferredValue(query).trim().toLowerCase();
+  const departments = [...new Set(staff.data?.map((person) => person.department).filter(Boolean))].sort();
+  const visible = staff.data?.filter((person) => (!department || person.department === department) && `${person.name} ${person.email} ${person.department || ''} ${person.employeeNumber} ${person.jobTitle}`.toLowerCase().includes(text)) || [];
+  return <section className="panel overflow-hidden" aria-label="People">
+    {!staff.error && <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-[1fr_15rem] sm:px-5"><Field label="Search people" hideLabel type="search" placeholder="Search by name, job, ID or email" value={query} onChange={(event) => setQuery(event.target.value)} /><Field label="Department" hideLabel as="select" options={[['', 'All departments'], ...departments]} value={department} onChange={(event) => setDepartment(event.target.value)} /></div>}
+    <Loaded request={staff} rows={6}>{() => visible.length ? <><p className="sr-only" role="status">{people(visible.length)}</p><DataTable caption="Hospital staff" columns={COLUMNS} rows={visible} /></> : <EmptyState icon={Users} title="Nobody matches">Try a shorter name, or choose all departments.</EmptyState>}</Loaded>
+  </section>;
 }
+
+export default function DirectoryPage() { return <><PageHeader title="Directory" description="Find a colleague and how to reach them." /><Suspense fallback={<div className="panel"><ListSkeleton rows={6} /></div>}><Directory /></Suspense></>; }

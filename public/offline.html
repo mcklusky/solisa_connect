@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>No connection · Solis Connect</title>
+<style>
+:root{color-scheme:light dark;--ground:#f0f5f9;--ink:#102635;--soft:#3e5361;--button:#00537a;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--ground:#0a151d;--ink:#e8f0f4;--soft:#b2c0c9;--button:#71c3ec;--on:#031826}}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--ground);color:var(--ink);font:1rem/1.5 system-ui,sans-serif}
+main{max-width:26rem;padding:1.5rem;text-align:center}h1{font-size:1.5rem;margin:0 0 .5rem}p{margin:0 0 1.5rem;color:var(--soft)}
+button{min-height:2.75rem;padding:0 1.25rem;border:0;border-radius:.5rem;background:var(--button);color:var(--on);font:inherit;font-weight:650;cursor:pointer}
+button:focus-visible{outline:2px solid var(--button);outline-offset:3px}
+</style>
+</head>
+<body><main><h1>You are offline</h1><p>Solis Connect needs a connection. Attendance, messages and requests are never saved on this device, so try again once you are back online.</p><button type="button" onclick="location.reload()">Try again</button></main></body>
+</html>

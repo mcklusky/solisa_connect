@@ -1,21 +1,26 @@
 'use client';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { apiRequest } from '../../../src/components/api-request';
 
-const sections = [
-  ['Departments', 'Create and manage organizational departments.', '/administration/departments', 'departments.manage'],
-  ['Employees', 'Create accounts, assign roles, and manage access.', '/administration/employees', 'employees.manage'],
-  ['Roles & permissions', 'Choose what each role can do.', '/administration/roles', 'roles.manage'],
-  ['Announcements', 'Publish company and department notices.', '/administration/announcements', 'announcements.manage'],
-  ['Report templates', 'Configure department reporting forms.', '/administration/reports', 'reports.manage'],
-  ['Office networks', 'Manage authorized attendance networks.', '/administration/networks', 'office_networks.manage'],
-  ['Audit log', 'Review security-sensitive actions.', '/administration/audit', 'roles.manage']
-];
+import Link from 'next/link';
+import { ChevronRight, LockKeyhole, TriangleAlert } from 'lucide-react';
+import { auditAction, auditDetail } from '../../../src/components/audit';
+import { when } from '../../../src/components/format';
+import { ADMINISTRATION, allowed } from '../../../src/components/navigation';
+import { Badge, EmptyState, ErrorState, ListSkeleton, Loaded, PageHeader, Panel } from '../../../src/components/ui';
+import { ACCOUNT, reload, useApi, useApiState, useNow } from '../../../src/components/use-api';
 
 export default function AdministrationPage() {
-  const [permissions, setPermissions] = useState(null); const [overview, setOverview] = useState(null); const [error, setError] = useState('');
-  useEffect(() => { apiRequest('/api/employees/me').then(async (profile) => { setPermissions(profile.permissions); if (profile.permissions.includes('roles.manage')) setOverview(await apiRequest('/api/administration/overview')); }).catch((reason) => setError(reason.message)); }, []);
-  const available = sections.filter(([, , , permission]) => permissions?.includes(permission));
-  return <main className="p-6 lg:p-10"><div className="mx-auto max-w-7xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">Administration</p><h1 className="mt-2 text-3xl font-bold text-slate-900">System management</h1><p className="mt-2 text-slate-600">Manage the workplace configuration available to authorized administrators.</p>{error && <p className="mt-6 rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}{overview && <div className="mt-8 grid gap-4 sm:grid-cols-2"><div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">Employees</p><p className="mt-2 text-3xl font-bold text-slate-900">{overview.employees}</p></div><div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">Departments</p><p className="mt-2 text-3xl font-bold text-slate-900">{overview.departments}</p></div></div>}{permissions && !available.length && <p className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-slate-600">Your role has no administration access.</p>}<div className="mt-8 grid gap-4 md:grid-cols-2">{available.map(([title, description, href]) => <Link className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-blue-300 hover:shadow-md" href={href} key={title}><h2 className="font-semibold text-slate-900">{title}</h2><p className="mt-2 text-sm text-slate-600">{description}</p><span className="mt-5 inline-block text-sm font-semibold text-blue-800">Manage →</span></Link>)}</div></div></main>;
+  const { data: account, error } = useApiState(ACCOUNT); const now = useNow();
+  const can = (permission) => account?.permissions.includes(permission);
+  const overview = useApi(can('roles.manage') ? '/api/administration/overview' : null); const audit = useApi(can('roles.manage') ? '/api/audit-logs' : null); const networks = useApi(can('office_networks.manage') ? '/api/office-networks' : null);
+  if (!account) return <><PageHeader title="Administration" /><div className="panel">{error ? <ErrorState error={error} onRetry={() => reload(ACCOUNT)} /> : <ListSkeleton />}</div></>;
+  const sections = allowed(ADMINISTRATION, account);
+  const notes = { '/administration/employees': overview.data?.employees, '/administration/departments': overview.data?.departments };
+  const noNetwork = networks.data && !networks.data.some((network) => network.active);
+  return <>
+    <PageHeader title="Administration" description="The parts of Solis Connect your role can manage." />
+    <div className={`grid items-start gap-5 ${can('roles.manage') ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : ''}`}>
+      <section className="panel overflow-hidden" aria-label="What you can manage">{sections.length ? <ul className="rows">{sections.map((section) => <li key={section.href}><Link className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-sunken sm:px-5" href={section.href}><section.icon className="size-5 flex-none text-primary" aria-hidden="true" /><span className="min-w-0 flex-1"><span className="block font-semibold">{section.label}</span><span className="block text-sm text-soft">{section.about}</span></span>{section.href.endsWith('networks') && noNetwork && <Badge tone="warn" icon={TriangleAlert}>None switched on</Badge>}{notes[section.href] !== undefined && <span className="text-soft tabular-nums">{notes[section.href]}</span>}<ChevronRight className="size-4 flex-none text-faint" aria-hidden="true" /></Link></li>)}</ul> : <EmptyState icon={LockKeyhole} title="Nothing to manage">Your role does not include any administration. Ask an administrator if it should.</EmptyState>}</section>
+      {can('roles.manage') && <Panel title="Latest changes" action={<Link className="link text-sm" href="/administration/audit">Audit log</Link>}>{now ? <Loaded request={audit} empty={<EmptyState title="No changes recorded yet" />}>{(logs) => <ul className="rows">{logs.slice(0, 6).map((log) => <li className="px-4 py-3 sm:px-5" key={log.id}><p><span className="font-semibold">{log.actorName || 'System'}</span> <span className="text-soft">{auditAction(log.action).replace(/^./, (letter) => letter.toLowerCase())}</span></p><p className="truncate text-[0.8125rem] text-faint">{[when(log.createdAt, now), auditDetail(log)].filter(Boolean).join('. ')}</p></li>)}</ul>}</Loaded> : <ListSkeleton />}</Panel>}
+    </div>
+  </>;
 }

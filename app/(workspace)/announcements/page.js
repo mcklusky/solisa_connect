@@ -1,5 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Megaphone, Send } from 'lucide-react';
+import { Announcement, useAnnouncements } from '../../../src/components/announcements';
+import { Button, EmptyState, ListSkeleton, Loaded, PageHeader, Tabs } from '../../../src/components/ui';
+import { useAccount, useNow } from '../../../src/components/use-api';
 
-export default function AnnouncementsPage() { const [items, setItems] = useState([]); const [acknowledged, setAcknowledged] = useState([]); const [message, setMessage] = useState('Loading announcements…'); useEffect(() => { fetch('/api/announcements').then(async (response) => { const body = await response.json(); if (!response.ok) throw new Error(body.error?.message || 'Unable to load announcements'); setItems(body.data); setMessage(''); }).catch((error) => setMessage(error.message)); }, []); async function acknowledge(id) { const response = await fetch(`/api/announcements/${id}/acknowledge`, { method: 'POST' }); if (response.ok) setAcknowledged((current) => [...new Set([...current, id])]); } return <main className="p-6 lg:p-10"><div className="mx-auto max-w-4xl"><p className="text-sm font-semibold uppercase tracking-wider text-teal-700">Communication</p><h1 className="mt-2 text-3xl font-bold text-slate-900">Announcements</h1><p className="mt-2 text-slate-600">Important updates from Solis Hospital.</p>{message && <p className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-slate-600">{message}</p>}<div className="mt-6 space-y-4">{items.map((item) => <article className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm" key={item.id}><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-wide text-teal-700">{item.audience}</p><h2 className="mt-1 text-xl font-semibold text-slate-900">{item.title}</h2></div>{item.pinned && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700">Pinned</span>}</div><p className="mt-4 whitespace-pre-wrap text-slate-700">{item.body}</p><div className="mt-5 flex items-center justify-between gap-3"><p className="text-xs text-slate-500">{item.publishedAt ? new Date(item.publishedAt).toLocaleString() : 'Draft'}</p><button className="text-sm font-semibold text-blue-800" onClick={() => acknowledge(item.id)} disabled={acknowledged.includes(item.id)}>{acknowledged.includes(item.id) ? 'Acknowledged' : 'Acknowledge'}</button></div></article>)}{!message && items.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">No active announcements.</p>}</div></div></main>; }
+export default function AnnouncementsPage() {
+  const announcements = useAnnouncements(); const account = useAccount(); const now = useNow();
+  const [view, setView] = useState('all');
+  const waiting = announcements.data?.filter((item) => !item.acknowledgedAt).length;
+  const ready = Boolean(now && announcements.data);
+  // The list arrives after the page, so the browser cannot follow a link to one announcement by itself.
+  useEffect(() => { if (ready && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [ready]);
+  return <>
+    <PageHeader title="Announcements" description="Notices from the hospital. Acknowledge each one so the sender knows you have read it.">{account?.permissions.includes('announcements.manage') && <Button href="/administration/announcements" icon={Send}>Publish</Button>}</PageHeader>
+    <section className="panel" aria-label="Announcements">
+      <div className="border-b border-line p-2"><Tabs label="Show" value={view} onChange={setView} options={[['all', 'All', announcements.data?.length], ['waiting', 'To acknowledge', waiting]]} /></div>
+      {now ? <Loaded request={announcements} empty={<EmptyState icon={Megaphone} title="No announcements">Notices from the hospital will appear here.</EmptyState>}>{(items) => { const visible = view === 'all' ? items : items.filter((item) => !item.acknowledgedAt); return visible.length ? <div className="rows">{visible.map((item) => <Announcement item={item} now={now} onAcknowledge={announcements.acknowledge} key={item.id} />)}</div> : <EmptyState icon={Megaphone} title="You are up to date">You have acknowledged every announcement.</EmptyState>; }}</Loaded> : <ListSkeleton />}
+    </section>
+  </>;
+}

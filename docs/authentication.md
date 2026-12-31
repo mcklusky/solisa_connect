@@ -16,6 +16,16 @@ The starting permissions for each role are in `DEFAULT_ROLE_PERMISSIONS` (`src/s
 - A password can only be reset by someone who already has every permission the employee has.
 - Administrators cannot deactivate themselves or change their own roles, so one always remains.
 
+## Sign-in limits
+
+Failed sign-ins are counted in `login_attempts` over 15 minutes. Sign-in is refused, even with the right password, after:
+
+- 5 failures for one email from one address
+- 30 failures for one email from any address
+- 100 failures from one address across all emails, except from an active office network, because staff share that address
+
+Signing in clears the count for that email and address, and a password reset clears it for that email. Limits are in `src/server/auth/login-limit.js`. Client addresses are only used when `TRUSTED_PROXY_MODE` is `true`; otherwise the limit is 5 failures per email from anywhere.
+
 ## Enforcement
 
 The session token only identifies the user. `requireSession()` reads their status, roles, and permissions from the database on every request, so role changes and deactivation apply immediately. Route handlers call `requireSession()` and `requirePermission()` before services execute. Services repeat critical ownership and department checks so authorization cannot be bypassed by calling a service from another entry point. The client may hide controls for usability, but it is never trusted.

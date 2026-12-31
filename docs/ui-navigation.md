@@ -1,9 +1,19 @@
 # UI and navigation
 
-The authenticated shell uses a responsive sidebar on desktop, a compact top bar on tablet, and bottom navigation plus a drawer on mobile. The primary navigation is:
+Colours, type, components and writing rules are in [DESIGN.md](../DESIGN.md).
 
-Dashboard, Messages, Announcements, Tasks, Attendance, Reports, Directory, Onboarding, Documents, Helpdesk, Leave & Calendar, and Administration.
+The menu is defined once in `src/components/navigation.js` and used by the sidebar, the phone menu, the breadcrumbs and search:
 
-The shell includes global search, notifications, profile menu, connection state, and theme toggle. Navigation items are filtered by capability for clarity, while server-side authorization remains mandatory.
+- **Today**
+- **Communication**: Messages, Announcements
+- **My work**: Attendance, Tasks, Leave, Reports
+- **Hospital**: Directory, Documents, IT helpdesk, My equipment
+- **Administration**: Employees, Departments, Publish announcements, Report templates, Office networks, Roles and permissions, Audit log
 
-Visual language: calm healthcare blue and teal accents, neutral surfaces, strong focus states, generous spacing, semantic status colors, reduced-motion support, and dark mode. Every module must support loading, empty, error, offline, and unauthorized states.
+Desktop has a sidebar that can be collapsed, tablets have an icon rail, and phones have a top bar, a tab bar and a "More" sheet. `Ctrl K` (or `Cmd K`) opens search across pages, people, announcements and documents.
+
+Each item lists the permission it needs, so people only see pages they can use. This is for clarity only: every API route checks the permission again.
+
+Every screen handles loading, empty, error, offline and no-access states through `Loaded` in `src/components/ui.js`. Any "New" form can be opened by link with `?new=1`.
+
+New starters see a "Your first steps" list on Today until each step is done, based on what they have really done.

@@ -1,4 +1,4 @@
-import { eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, or } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { announcements, employeeRoles, employees, permissions, rolePermissions, roles, users } from '../../db/schema';
 
@@ -16,4 +16,10 @@ export function announcementVisibleTo(actor) {
   const audiences = Object.keys(AUDIENCE_ROLES).filter((audience) => actor.roles.includes(AUDIENCE_ROLES[audience]));
   // shortcut: announcements store no department, so only the author and super administrators see 'department' ones; add a department column to target them.
   return or(inArray(announcements.audience, ['company', ...audiences]), eq(announcements.authorUserId, actor.id));
+}
+
+// The same rule from the other side: the active people an announcement for this audience reaches.
+export function announcementRecipients(audience) {
+  const reachesRole = audience === 'company' ? undefined : inArray(roles.name, [AUDIENCE_ROLES[audience], 'SUPER_ADMINISTRATOR'].filter(Boolean));
+  return db.selectDistinct({ id: users.id }).from(users).innerJoin(employees, eq(employees.userId, users.id)).innerJoin(employeeRoles, eq(employeeRoles.employeeId, employees.id)).innerJoin(roles, eq(roles.id, employeeRoles.roleId)).where(and(eq(users.active, true), reachesRole));
 }

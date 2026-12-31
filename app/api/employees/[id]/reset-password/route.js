@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../../../../../src/db/client';
-import { auditLogs, employees, users } from '../../../../../src/db/schema';
+import { auditLogs, employees, loginAttempts, users } from '../../../../../src/db/schema';
 import { findAccount } from '../../../../../src/server/auth/account';
 import { requireAuthenticatedPermission } from '../../../../../src/server/auth/guards';
 import { createTemporaryPassword } from '../../../../../src/server/employees';
@@ -18,6 +18,7 @@ export async function POST(request, { params }) {
     const { temporaryPassword, passwordHash } = await createTemporaryPassword();
     await db.batch([
       db.update(users).set({ passwordHash, mustChangePassword: true, updatedAt: new Date() }).where(eq(users.id, target.id)),
+      db.delete(loginAttempts).where(eq(loginAttempts.email, target.email)), // so the new password works straight away
       db.insert(auditLogs).values({ actorUserId: actor.id, action: 'employee.password_reset', entityType: 'employee', entityId: id })
     ]);
     return jsonOk({ id, temporaryPassword });
