@@ -1,17 +1,8 @@
-import { hash } from 'bcryptjs';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { api, ok, pg, row, signIn, startDatabase } from './api-harness';
+import { api, hire, ok, pg, startDatabase } from './api-harness';
 
-const PASSWORD = 'a-password-of-my-own';
 let staff; let ama; let afia; let esi;
 
-async function hire(name) {
-  const email = `${name.toLowerCase()}@solis.test`;
-  const user = await row('insert into users (email, name, password_hash) values ($1, $2, $3) returning id', [email, name, await hash(PASSWORD, 4)]);
-  const { id } = await row("insert into employees (user_id, employee_number, job_title) values ($1, $2, 'Midwife') returning id", [user.id, name]);
-  await pg.query("insert into employee_roles select $1, id from roles where name = 'EMPLOYEE'", [id]);
-  return { id, userId: user.id, cookie: (await signIn({ email, password: PASSWORD })).cookie };
-}
 beforeAll(async () => { ({ staff } = await startDatabase()); ama = await hire('Ama'); afia = await hire('Afia'); esi = await hire('Esi'); }, 60_000);
 afterEach(async () => { await pg.query('delete from shift_swaps'); await pg.query('delete from notifications'); });
 

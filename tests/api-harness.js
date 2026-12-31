@@ -77,3 +77,12 @@ export async function startDatabase() {
   await pg.query("insert into employees (user_id, employee_number, job_title) values ($1, 'EMP-001', 'Nurse')", [id]);
   return { admin: await signIn(ADMIN), staff: await signIn(STAFF) };
 }
+
+// Someone with the ordinary EMPLOYEE role. "id" is the employee record, "userId" the account.
+export async function hire(name) {
+  const email = `${name.toLowerCase()}@solis.test`; const password = 'a-password-of-my-own';
+  const user = await row('insert into users (email, name, password_hash) values ($1, $2, $3) returning id', [email, name, await hash(password, 4)]);
+  const { id } = await row("insert into employees (user_id, employee_number, job_title) values ($1, $2, 'Midwife') returning id", [user.id, name]);
+  await pg.query("insert into employee_roles select $1, id from roles where name = 'EMPLOYEE'", [id]);
+  return { id, userId: user.id, cookie: (await signIn({ email, password })).cookie };
+}

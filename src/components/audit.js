@@ -4,7 +4,8 @@ import { roleLabel } from './role-label';
 const ACTIONS = {
   'employee.created': 'Created an employee account', 'employee.updated': 'Updated an employee', 'employee.password_reset': 'Reset a password', 'account.password_changed': 'Changed their own password',
   'role.permissions_changed': 'Changed what a role can do', 'office_network.created': 'Added a branch', 'office_network.updated': 'Changed a branch', 'office_network.status_changed': 'Switched a branch on or off',
-  'channel.members_added': 'Added people to a channel', 'channel.member_removed': 'Removed someone from a channel', 'channel.left': 'Left a channel'
+  'channel.members_added': 'Added people to a channel', 'channel.member_removed': 'Removed someone from a channel', 'channel.left': 'Left a channel',
+  'project.members_added': 'Added people to a project', 'project.member_removed': 'Removed someone from a project', 'project.left': 'Left a project', 'project.updated': 'Changed a project', 'project.archived': 'Archived a project', 'project.restored': 'Restored a project', 'task.deleted': 'Deleted a task from a project'
 };
 export const auditAction = (action) => ACTIONS[action] || sentence(action.replaceAll('.', ' '));
 

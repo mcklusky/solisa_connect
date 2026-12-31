@@ -1,8 +1,42 @@
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db } from '../../../../src/db/client';
-import { tasks } from '../../../../src/db/schema';
+import { auditLogs, taskComments, tasks } from '../../../../src/db/schema';
 import { requireSession } from '../../../../src/server/auth/session';
-import { jsonError, jsonOk } from '../../../../src/server/http';
-import { updateTaskSchema } from '../../../../src/server/validation/task-update';
+import { httpError, jsonError, jsonOk } from '../../../../src/server/http';
+import { requireAssignee, requireTask, tellMembers } from '../../../../src/server/tasks';
+import { updateTaskSchema } from '../../../../src/server/validation/tasks';
 
-export async function PATCH(request, { params }) { try { const { id } = await params; const session = await requireSession(); if (!db) { const error = new Error('Database is not configured'); error.status = 503; throw error; } const input = updateTaskSchema.parse(await request.json()); const [task] = await db.update(tasks).set(input).where(and(eq(tasks.id, id), eq(tasks.assigneeId, session.user.id))).returning(); if (!task) { const error = new Error('Task not found or not assigned to you'); error.status = 404; throw error; } return jsonOk(task); } catch (error) { return jsonError(error); } }
+export async function PATCH(request, { params }) {
+  try {
+    const { id } = await params;
+    const { user } = await requireSession();
+    const task = await requireTask(id, user.id);
+    const input = updateTaskSchema.parse(await request.json());
+    if (input.assigneeId !== undefined && !task.projectId) throw httpError(400, 'Only a task in a project can be given to someone else');
+    const given = input.assigneeId && input.assigneeId !== task.assigneeId;
+    if (given) await requireAssignee(task.projectId, input.assigneeId);
+    const title = input.title || task.title;
+    await db.batch([
+      db.update(tasks).set(input).where(eq(tasks.id, id)),
+      ...given ? await tellMembers(task, [input.assigneeId], user, 'gave you a task', title) : [],
+      ...input.status === 'done' && task.status !== 'done' ? await tellMembers(task, [task.createdBy], user, 'finished a task', title) : []
+    ]);
+    return jsonOk(await requireTask(id, user.id));
+  } catch (error) { return jsonError(error); }
+}
+
+export async function DELETE(request, { params }) {
+  try {
+    const { id } = await params;
+    const { user } = await requireSession();
+    const task = await requireTask(id, user.id);
+    if (task.projectId && ![task.createdBy, task.projectOwnerId].includes(user.id)) throw httpError(403, 'Only the person who added this task or the project owner can delete it');
+    await db.batch([
+      db.delete(taskComments).where(eq(taskComments.taskId, id)),
+      db.delete(tasks).where(eq(tasks.id, id)),
+      // A private task stays private, so only shared ones are recorded.
+      ...task.projectId ? [db.insert(auditLogs).values({ actorUserId: user.id, action: 'task.deleted', entityType: 'task', entityId: id, metadata: JSON.stringify({ name: task.title }) })] : []
+    ]);
+    return jsonOk({ id });
+  } catch (error) { return jsonError(error); }
+}

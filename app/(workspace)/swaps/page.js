@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ArrowLeftRight } from 'lucide-react';
 import { apiRequest } from '../../../src/components/api-request';
+import { ColleagueField } from '../../../src/components/colleague';
 import { ConfirmDialog, CreateDialog, Form } from '../../../src/components/dialog';
 import { date, dayKey, shortDate, time } from '../../../src/components/format';
 import { toast } from '../../../src/components/toast';
@@ -19,16 +20,16 @@ function ShiftFields({ legend, name, today }) {
   return <fieldset><legend className="label">{legend}</legend><div className="grid grid-cols-2 gap-4"><Field label="Date" type="date" name={`${name}Date`} min={today} required /><Field label="Starts at" type="time" name={`${name}Time`} required /></div></fieldset>;
 }
 
-function SwapForm({ account, onSubmit, onClose }) {
-  const employees = useApi('/api/employees'); const today = dayKey(new Date());
+function SwapForm({ onSubmit, onClose }) {
+  const today = dayKey(new Date());
   // Accra is UTC all year, so the time typed is the time stored.
   const at = (values, name) => `${values[`${name}Date`]}T${values[`${name}Time`]}:00.000Z`;
-  return <Loaded request={employees}>{(people) => <Form submitLabel="Send request" onCancel={onClose} onSubmit={async (values) => { await onSubmit({ colleagueId: values.colleagueId, note: values.note, myShiftAt: at(values, 'my'), theirShiftAt: at(values, 'their') }); onClose(); }}>
-    <Field label="Swap with" as="select" name="colleagueId" defaultValue="" required autoFocus options={[['', 'Choose a colleague'], ...people.filter((person) => person.active && person.employeeNumber !== account.employeeNumber).map((person) => [person.id, [person.name, person.jobTitle, person.department].filter(Boolean).join(', ')])]} />
+  return <Form submitLabel="Send request" onCancel={onClose} onSubmit={async (values) => { await onSubmit({ colleagueId: values.colleagueId, note: values.note, myShiftAt: at(values, 'my'), theirShiftAt: at(values, 'their') }); onClose(); }}>
+    <ColleagueField label="Swap with" />
     <ShiftFields legend="Your shift, which they will work" name="my" today={today} />
     <ShiftFields legend="Their shift, which you will work" name="their" today={today} />
     <Field label="Note" as="textarea" name="note" maxLength={500} />
-  </Form>}</Loaded>;
+  </Form>;
 }
 
 function Swap({ swap, now, onAct }) {
@@ -55,7 +56,7 @@ export default function SwapsPage() {
     setConfirming({ title, body, action, danger: status !== 'accepted', run: async () => { try { await apiRequest(`${SWAPS}/${swap.id}`, 'PATCH', { status }); } finally { await swaps.reload(); } toast(note); } });
   }
   return <>
-    <PageHeader title="Shift swaps" description="Ask a colleague to swap shifts, and answer when they ask you. Tell your supervisor about every agreed swap, because this app does not change the rota.">{account?.permissions.includes('employees.read') && <CreateDialog label="Ask for a swap">{(close) => <SwapForm account={account} onSubmit={create} onClose={close} />}</CreateDialog>}</PageHeader>
+    <PageHeader title="Shift swaps" description="Ask a colleague to swap shifts, and answer when they ask you. Tell your supervisor about every agreed swap, because this app does not change the rota.">{account?.permissions.includes('employees.read') && <CreateDialog label="Ask for a swap">{(close) => <SwapForm onSubmit={create} onClose={close} />}</CreateDialog>}</PageHeader>
     <section className="panel" aria-label="Shift swaps">{now ? <Loaded request={swaps} empty={<EmptyState icon={ArrowLeftRight} title="No shift swaps yet">Swaps you ask for, and swaps colleagues ask you for, appear here.</EmptyState>}>{(items) => {
       const waiting = items.filter((swap) => !swap.sent && stateOf(swap, now) === 'pending');
       return [['Needs your answer', waiting], ['Your swaps', items.filter((swap) => !waiting.includes(swap))]].filter(([, group]) => group.length).map(([title, group]) => <section key={title}><h2 className="border-b border-line bg-sunken px-4 py-2 text-[0.8125rem] text-soft not-first:border-t sm:px-5">{title}</h2><ul className="rows">{group.map((swap) => <Swap swap={swap} now={now} onAct={confirm} key={swap.id} />)}</ul></section>);

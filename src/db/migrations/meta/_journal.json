@@ -36,6 +36,13 @@
       "when": 1798730871459,
       "tag": "0004_shift_swaps",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798732601697,
+      "tag": "0005_team_work",
+      "breakpoints": true
     }
   ]
 }

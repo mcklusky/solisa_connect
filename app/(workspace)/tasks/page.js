@@ -18,7 +18,7 @@ export default function TasksPage() {
   const total = (key) => tasks.data?.filter(VIEWS[key]).length;
   const row = (task) => <TaskRow task={task} now={now} key={task.id} onChange={tasks.change} onOpen={({ id }) => setOpenId(id)} />;
   return <>
-    <PageHeader title="Tasks" description="Your own list of work. Only you can see it."><CreateDialog label="New task">{(close) => <TaskForm onCreate={tasks.create} onClose={close} />}</CreateDialog></PageHeader>
+    <PageHeader title="Tasks" description="Everything you have to do, from your projects and your own list. Only you can see tasks you add here."><CreateDialog label="New task">{(close) => <TaskForm onSave={tasks.create} onClose={close} />}</CreateDialog></PageHeader>
     <section className="panel" aria-label="Tasks">
       <div className="border-b border-line p-2"><Tabs label="Show" value={view} onChange={setView} options={[['open', 'Open', total('open')], ['blocked', 'Blocked', total('blocked')], ['done', 'Done', total('done')]]} /></div>
       {now ? <Loaded request={tasks}>{(items) => {
@@ -28,6 +28,6 @@ export default function TasksPage() {
         return GROUPS.map(([title, states]) => [title, visible.filter((task) => states.includes(dueState(task, now)))]).filter(([, group]) => group.length).map(([title, group]) => <section key={title}><h2 className="border-b border-line bg-sunken px-4 py-2 text-[0.8125rem] text-soft not-first:border-t sm:px-5">{title}</h2><div className="rows">{group.map(row)}</div></section>);
       }}</Loaded> : <ListSkeleton />}
     </section>
-    <Dialog drawer open={Boolean(selected)} onClose={() => setOpenId(null)} title={selected?.title || ''}>{selected && <TaskDetails task={selected} onChange={tasks.change} />}</Dialog>
+    <Dialog drawer open={Boolean(selected)} onClose={() => setOpenId(null)} title={selected?.title || ''}>{selected && <TaskDetails task={selected} tasks={tasks} key={selected.id} />}</Dialog>
   </>;
 }
