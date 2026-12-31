@@ -127,7 +127,7 @@ describe('administration', () => {
 });
 
 describe('attendance', () => {
-  it('records one check-in and check-out per day, from an office network only', async () => {
+  it('records a check-in and check-out once each, from an office network only', async () => {
     await ok('POST office-networks', { as: admin, body: { name: 'Main', ipAddress: OFFICE_IP } });
     const office = { as: admin, headers: { 'x-forwarded-for': OFFICE_IP } };
     expect((await api('POST attendance/check-in', { as: admin, headers: { 'x-forwarded-for': '198.51.100.1' } })).status).toBe(403);
@@ -137,6 +137,52 @@ describe('attendance', () => {
     expect((await ok('POST attendance/check-out', office)).checkOutAt).toBeTruthy();
     expect((await api('POST attendance/check-out', office)).status).toBe(409);
     expect(await ok('GET attendance/history', { as: admin })).toHaveLength(1);
+  });
+
+  describe('across midnight', () => {
+    afterEach(() => vi.useRealTimers());
+    // Signs in at the given moment too, so the session is valid whatever the real date is.
+    async function at(time, action) {
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date(time) });
+      const { cookie } = await signIn(ADMIN);
+      return api(`POST attendance/${action}`, { as: cookie, headers: { 'x-forwarded-for': OFFICE_IP } });
+    }
+
+    it('closes a night shift the next morning, on the day it started', async () => {
+      const start = await at('2030-03-10T19:00:00Z', 'check-in');
+      const end = await at('2030-03-11T07:05:00Z', 'check-out');
+      expect(end).toMatchObject({ status: 200, body: { data: { id: start.body.data.id, workDate: '2030-03-10', checkOutAt: '2030-03-11T07:05:00.000Z' } } });
+      expect((await at('2030-03-11T07:06:00Z', 'check-out')).status).toBe(409);
+      expect((await at('2030-03-11T19:00:00Z', 'check-in')).status).toBe(200);
+      expect((await at('2030-03-12T07:00:00Z', 'check-out')).body.data.workDate).toBe('2030-03-11');
+    });
+
+    it('allows a second shift on the same date once the first is closed', async () => {
+      const first = await at('2030-03-20T00:02:00Z', 'check-in');
+      expect((await at('2030-03-20T07:00:00Z', 'check-in')).status).toBe(409);
+      await at('2030-03-20T08:00:00Z', 'check-out');
+      const second = await at('2030-03-20T23:55:00Z', 'check-in');
+      expect(second.status).toBe(200);
+      await at('2030-03-21T08:01:00Z', 'check-out');
+
+      const { cookie } = await signIn(ADMIN);
+      expect((await ok('GET attendance/history', { as: cookie })).slice(0, 2)).toMatchObject([
+        { id: second.body.data.id, workDate: '2030-03-20', checkInAt: '2030-03-20T23:55:00.000Z', checkOutAt: '2030-03-21T08:01:00.000Z' },
+        { id: first.body.data.id, workDate: '2030-03-20', checkInAt: '2030-03-20T00:02:00.000Z', checkOutAt: '2030-03-20T08:00:00.000Z' }
+      ]);
+    });
+
+    it('leaves a forgotten check-out open instead of recording an impossible shift', async () => {
+      const forgotten = await at('2030-04-01T08:00:00Z', 'check-in');
+      expect((await at('2030-04-02T17:00:00Z', 'check-out')).status).toBe(409);
+      expect((await row('select check_out_at from attendance where id = $1', [forgotten.body.data.id])).check_out_at).toBeNull();
+    });
+
+    it('closes the newest shift when an earlier check-out was forgotten', async () => {
+      await at('2030-05-01T08:00:00Z', 'check-in');
+      const today = await at('2030-05-02T07:50:00Z', 'check-in');
+      expect((await at('2030-05-02T07:55:00Z', 'check-out')).body.data.id).toBe(today.body.data.id);
+    });
   });
 });
 

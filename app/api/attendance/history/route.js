@@ -10,6 +10,6 @@ export async function GET() {
     if (!db) { const error = new Error('Database is not configured'); error.status = 503; throw error; }
     const employee = (await db.select().from(employees).where(eq(employees.userId, actor.id)).limit(1))[0];
     if (!employee) { const error = new Error('Employee profile not found'); error.status = 404; throw error; }
-    return jsonOk(await db.select().from(attendance).where(eq(attendance.employeeId, employee.id)).orderBy(desc(attendance.workDate)).limit(60));
+    return jsonOk(await db.select().from(attendance).where(eq(attendance.employeeId, employee.id)).orderBy(desc(attendance.workDate), desc(attendance.checkInAt)).limit(60));
   } catch (error) { return jsonError(error); }
 }
